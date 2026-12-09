@@ -8,7 +8,7 @@ and the reason, and keep it true to the code. Never use em dashes.
 
 ## Status
 
-Version 0.1.0, first public release 2026-12-09. The owner runs it daily
+Version 0.2.0 (2026-12-09; 0.1.0 was the first public release, the same day). The owner runs it daily
 on a phone (Android 16+, GrapheneOS); the logic is unit tested and the
 screens are checked as Robolectric screenshots. Parts that depend on a
 particular phone or setup (Private Space, work profiles, icon packs,
