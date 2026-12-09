@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ballista</string>
+    <string name="settings_title">Ballista settings</string>
+    <string name="loading">Loading…</string>
+
+    <!-- Home -->
+    <string name="home_no_favorites">Long-press an app in the list to put it here.</string>
+    <string name="agenda_today">Today</string>
+    <string name="agenda_tomorrow">Tomorrow</string>
+    <string name="agenda_now">Now</string>
+
+    <!-- List and search -->
+    <string name="list_search_hint">Search</string>
+    <string name="list_web_search">Search the web for “%1$s”</string>
+    <string name="list_hidden_mark">hidden</string>
+    <string name="list_private_space">Private space</string>
+    <string name="list_private_unlock">Unlock Private space</string>
+    <string name="list_private_lock">Lock Private space</string>
+
+    <!-- Menus -->
+    <string name="menu_favorite">Add to home</string>
+    <string name="menu_unfavorite">Remove from home</string>
+    <string name="menu_rename">Rename</string>
+    <string name="menu_hide">Hide</string>
+    <string name="menu_unhide">Unhide</string>
+    <string name="menu_app_info">App info</string>
+    <string name="menu_uninstall">Uninstall</string>
+    <string name="menu_wallpaper">Wallpaper</string>
+    <string name="menu_settings">Ballista settings</string>
+    <string name="menu_folders">Folders…</string>
+    <string name="menu_home_folders">Folders</string>
+    <string name="rename_title">Name on your home screen</string>
+    <string name="rename_save">Save</string>
+    <string name="rename_reset">Back to “%1$s”</string>
+    <string name="rename_cancel">Cancel</string>
+
+    <!-- Settings: main -->
+    <string name="settings_not_default">Ballista is not your Home app yet. Until it is, pressing Home goes to the old launcher, and Private space and app shortcuts stay closed to it.</string>
+    <string name="settings_make_default">Make Ballista the Home app</string>
+    <string name="page_themes">Themes</string>
+    <string name="page_look">Look</string>
+    <string name="page_look_summary">Type, clock, colors, layout</string>
+    <string name="page_icons">Icons</string>
+    <string name="page_icons_summary">Icon packs, shapes, themed icons</string>
+    <string name="page_home">Home screen</string>
+    <string name="page_home_summary">Favorites and the agenda</string>
+    <string name="page_search">Search and gestures</string>
+    <string name="page_search_summary">Swipes, double tap, web search</string>
+    <string name="page_haptics">Haptics</string>
+    <string name="page_haptics_summary">Strength and feel</string>
+    <string name="page_hidden">Hidden apps</string>
+    <string name="page_about">About</string>
+    <string name="page_backup">Backup</string>
+    <string name="page_backup_summary">Export and import all settings</string>
+    <string name="backup_note">One file with everything you set up: look, saved themes, home screen, folders, hidden and renamed apps, gestures, haptics and search. Use it to move between Ballista builds (debug and release keep separate settings) or to another phone, where apps that are not installed are skipped. Permissions are not part of it.</string>
+    <string name="backup_export">Export settings</string>
+    <string name="backup_export_summary">Save them as a file</string>
+    <string name="backup_import">Import settings</string>
+    <string name="backup_import_summary">Replace these settings with a file\'s</string>
+    <string name="backup_exported">Settings exported</string>
+    <string name="backup_export_failed">Could not write the file</string>
+    <string name="backup_import_failed">Could not read the file</string>
+    <string name="backup_restore_title">Replace all settings?</string>
+    <string name="backup_restore_text">From Ballista %1$s: %2$s, %3$s, %4$s, %5$s. Everything set up here now is replaced.</string>
+    <string name="backup_restore_confirm">Replace</string>
+    <string name="backup_restored">Settings imported</string>
+    <plurals name="hidden_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+
+    <!-- Themes -->
+    <string name="themes_intro">A theme is a whole look: type, clock, colors, icons and layout. Tap one to use it. Change anything under Look and save the result as your own.</string>
+    <string name="themes_modified">Your look has changes no theme has. Save it so you can come back to it.</string>
+    <string name="themes_custom">Custom</string>
+    <string name="themes_active">In use</string>
+    <string name="themes_save_current">Save current look</string>
+    <string name="themes_import">Import</string>
+    <string name="themes_export">Export</string>
+    <string name="themes_delete">Delete</string>
+    <string name="themes_name_title">Name this theme</string>
+    <string name="themes_exported">Theme saved</string>
+    <string name="themes_export_failed">Could not save the theme</string>
+    <string name="themes_imported">Imported “%1$s”</string>
+    <string name="themes_import_failed">Not a Ballista theme</string>
+
+    <!-- Look -->
+    <string name="look_type">Type</string>
+    <string name="look_font">Font</string>
+    <string name="look_label_size">App name size</string>
+    <string name="look_label_weight">App name weight</string>
+    <string name="look_row_spacing">Space between apps</string>
+    <string name="look_clock">Clock</string>
+    <string name="look_clock_style">Style</string>
+    <string name="look_clock_size">Size</string>
+    <string name="look_clock_weight">Weight</string>
+    <string name="look_clock_place">Position</string>
+    <string name="clock_place_above">On top of the apps</string>
+    <string name="clock_place_top">At the top</string>
+    <string name="look_show_date">Date under the clock</string>
+    <string name="look_color">Color</string>
+    <string name="look_text">Text</string>
+    <string name="look_accent">Accent</string>
+    <string name="look_accent_color">Accent color</string>
+    <string name="look_home_dim">Darken the wallpaper on home</string>
+    <string name="look_list_dim">Darken the wallpaper behind the list</string>
+    <string name="look_true_black">True black</string>
+    <string name="look_true_black_summary">Pure black, each on its own. Best on OLED screens</string>
+    <string name="look_black_menus">Menus</string>
+    <string name="look_black_folders">Folder panels</string>
+    <string name="look_black_settings">Settings</string>
+    <string name="look_list">App list</string>
+    <string name="look_list_dim_summary" formatted="false">0% leaves the wallpaper clear, 100% is pure black</string>
+    <string name="look_blur">Blur the wallpaper behind the list</string>
+    <string name="look_blur_summary">Off in battery saver and on phones without window blur.</string>
+    <string name="look_layout">Layout</string>
+    <string name="look_hand">Alphabet on the</string>
+    <string name="look_wave_position">Alphabet position</string>
+    <string name="look_wave_focus">A letter\'s apps while sliding</string>
+    <string name="look_wave_focus_center">Centered</string>
+    <string name="look_wave_focus_top">At the top</string>
+    <string name="look_wave_idle">Alphabet visibility at rest</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_condensed">Condensed</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_smallcaps">Small caps</string>
+    <string name="clock_large">Large</string>
+    <string name="clock_stacked">Stacked</string>
+    <string name="clock_small">Small</string>
+    <string name="clock_duo">Duo</string>
+    <string name="clock_outline">Outline</string>
+    <string name="clock_segment">Segments</string>
+    <string name="clock_analog">Analog</string>
+    <string name="clock_words">Words</string>
+    <string name="clock_hidden">Hidden</string>
+    <string name="tone_auto">From wallpaper</string>
+    <string name="tone_light">Light</string>
+    <string name="tone_dark">Dark</string>
+    <string name="accent_wallpaper_color">Wallpaper color</string>
+    <string name="accent_wallpaper">System palette</string>
+    <string name="accent_custom">Pick a color</string>
+    <string name="accent_mono">None</string>
+    <string name="hand_right">Right</string>
+    <string name="hand_left">Left</string>
+
+    <!-- Icons -->
+    <string name="icons_show">Show icons</string>
+    <string name="icons_size">Size</string>
+    <string name="icons_shape">Shape</string>
+    <string name="icons_mono">Monochrome</string>
+    <string name="icons_themed">Monochrome icons</string>
+    <string name="icons_themed_summary">Every app as a one-color glyph: the icon pack\'s icon (Arcticons works well), else the app\'s own monochrome icon, else one made from its icon</string>
+    <string name="icons_mono_color">Glyph color</string>
+    <string name="icons_mono_accent">Wallpaper accent</string>
+    <string name="icons_mono_plain">Plain</string>
+    <string name="icons_mono_plate">Background plate</string>
+    <string name="icons_mono_black_plate">Black plates</string>
+    <string name="icons_mono_plate_summary">The glyph on a plate in the icon shape. Colors are held to a 4.5:1 contrast on the plate, 3:1 against the wallpaper without one</string>
+    <string name="icons_mono_generate">Make one for every app</string>
+    <string name="icons_mono_generate_summary">For apps that ship no monochrome icon: a glyph made from their icon, or their initial when it has no clear shape. Off: those apps keep their own icon</string>
+    <string name="icons_pack">Icon pack</string>
+    <string name="icons_pack_none">The apps’ own icons</string>
+    <string name="icons_pack_empty">No icon packs installed. Any ADW, Nova or Lawnchair compatible pack works.</string>
+    <string name="icons_pack_missing">The pack %1$s is no longer installed; apps show their own icons.</string>
+    <string name="shape_system">System</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_teardrop">Teardrop</string>
+
+    <!-- Home screen -->
+    <string name="home_notifications">Notifications</string>
+    <string name="home_notifications_access_note">For dots and previews Ballista needs notification access. It reads them on the phone only: no network permission, nothing stored.</string>
+    <string name="home_notifications_access">Allow notification access</string>
+    <string name="home_notification_dots">Dots</string>
+    <string name="home_notification_dots_summary">A dot after apps with notifications, on home and in the list</string>
+    <string name="home_notification_previews">Previews</string>
+    <string name="home_notification_previews_summary">The newest one under the app on home. Tap to open, swipe sideways to dismiss</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_favorites_summary">%1$d on the home screen</string>
+    <string name="home_position">Favorites sit at the</string>
+    <string name="position_top">Top</string>
+    <string name="position_middle">Middle</string>
+    <string name="position_bottom">Bottom</string>
+    <string name="home_agenda">Agenda</string>
+    <string name="home_agenda_show">Upcoming events under the clock</string>
+    <string name="home_agenda_summary">From the calendars on this phone. Nothing leaves it.</string>
+    <string name="home_agenda_days">Look ahead</string>
+    <string name="home_agenda_max">Events at most</string>
+    <string name="home_calendars">Calendars</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="favorites_intro">Long-press and drag to reorder.</string>
+    <string name="favorites_add">Add</string>
+    <string name="favorites_add_one">Add</string>
+    <string name="favorites_empty">No favorites yet.</string>
+
+    <!-- Folders (decisions 19 and 20) -->
+    <string name="page_folders">Folders</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="folder_apps">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="folders_intro">Folders sit on the home screen. Give one a cover app: a tap opens the cover, a sideways swipe opens the folder.</string>
+    <string name="folders_suggested">Suggested</string>
+    <string name="folders_suggested_note">Each one is filled from what your apps say about themselves. Check it afterwards: an app can always be added or taken out.</string>
+    <string name="folders_new">New folder</string>
+    <string name="folders_yours">Your folders</string>
+    <string name="suggest_communication">Communication</string>
+    <string name="suggest_browsers">Browsers</string>
+    <string name="suggest_entertainment">Entertainment</string>
+    <string name="suggest_tools">Tools</string>
+    <string name="folder_cover_summary">cover: %1$s</string>
+    <string name="folder_gone">This folder was deleted.</string>
+    <string name="folder_delete">Delete</string>
+    <string name="folder_delete_title">Delete %1$s?</string>
+    <string name="folder_delete_text">The apps stay installed and in the app list.</string>
+    <string name="folder_label">Name on the home screen</string>
+    <string name="folder_label_folder">Folder name</string>
+    <string name="folder_label_cover">Cover app name</string>
+    <string name="folder_cover">Cover</string>
+    <string name="folder_cover_intro">A tap opens the cover app; swipe sideways for the rest. Without a cover, a tap opens the folder.</string>
+    <string name="folder_no_cover">No cover</string>
+    <string name="folder_apps_in">In this folder</string>
+    <string name="folder_add_apps">Add apps</string>
+    <string name="folder_remove_app">Remove</string>
+    <string name="folder_empty">No apps in this folder yet.</string>
+    <string name="folder_cover_mark">cover</string>
+    <string name="folder_edit">Edit folder</string>
+    <string name="folder_open">Open</string>
+    <string name="folder_none_yet">No folders yet</string>
+    <string name="folder_manage">Manage folders</string>
+
+    <!-- Search and gestures -->
+    <string name="gestures">Gestures</string>
+    <string name="gesture_up">Swipe up</string>
+    <string name="gesture_down">Swipe down</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_none">Nothing</string>
+    <string name="gesture_search">Search</string>
+    <string name="gesture_app_list">App list</string>
+    <string name="gesture_notifications">Notifications</string>
+    <string name="gesture_settings">Settings</string>
+    <string name="gesture_wave_note">Slide along the alphabet at the edge of the screen to jump through all your apps.</string>
+    <string name="search">Search</string>
+    <string name="search_keyboard">Open the keyboard right away</string>
+    <string name="search_auto_launch">Open the only match</string>
+    <string name="search_auto_launch_summary">As soon as one app is left, it opens.</string>
+    <string name="search_hidden">Find hidden apps</string>
+    <string name="search_hidden_summary">Hidden apps turn up in search, marked. Never in the list.</string>
+    <string name="search_web_url">Web search address</string>
+    <string name="search_web_url_help">%s is replaced by what you typed.</string>
+
+    <!-- Haptics -->
+    <string name="haptics_on">Haptics</string>
+    <string name="haptics_strength">Strength</string>
+    <string name="haptics_engine">Feel</string>
+    <string name="haptics_rich">Crisp</string>
+    <string name="haptics_system">Phone default</string>
+    <string name="haptics_engine_note">Crisp plays short ticks and clicks straight on the vibration motor. Phone default uses the feedback your phone maker tuned. Both follow the system’s touch feedback switch.</string>
+    <string name="haptics_try">Try it</string>
+    <string name="haptics_try_wave">Alphabet</string>
+    <string name="haptics_try_press">Long press</string>
+    <string name="haptics_try_swipe">Swipe</string>
+
+    <!-- Hidden apps -->
+    <string name="hidden_intro">Hidden apps stay installed and keep working. They are gone from the list and from home; turn on Find hidden apps under Search to reach them by name.</string>
+    <string name="hidden_empty">Nothing is hidden. Long-press an app and choose Hide.</string>
+    <plurals name="hidden_gone">
+        <item quantity="one">%1$d hidden app is not on the phone right now (uninstalled, or in a locked Private space).</item>
+        <item quantity="other">%1$d hidden apps are not on the phone right now (uninstalled, or in a locked Private space).</item>
+    </plurals>
+
+    <!-- About -->
+    <string name="about_text">Ballista %1$s. A fast, minimal home screen. Free software under the GNU AGPL; no trackers, no Google services, no network access.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">License</string>
+    <plurals name="backup_home_items">
+        <item quantity="one">%d home item</item>
+        <item quantity="other">%d home items</item>
+    </plurals>
+    <plurals name="backup_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="backup_hidden">
+        <item quantity="one">%d hidden app</item>
+        <item quantity="other">%d hidden apps</item>
+    </plurals>
+    <plurals name="backup_themes">
+        <item quantity="one">%d saved theme</item>
+        <item quantity="other">%d saved themes</item>
+    </plurals>
+</resources>

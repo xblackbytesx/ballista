@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    A bolt in flight: a long slim line with a sharp head, on the
+    diagonal. 108dp canvas, the visible part is the middle 72dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-45">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M30,52.5 L66,52.5 L66,49 L80,54 L66,59 L66,55.5 L30,55.5 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M28,48 L36,52.5 L36,55.5 L28,60 L31,54 Z" />
+    </group>
+</vector>

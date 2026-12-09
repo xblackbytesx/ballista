@@ -1,0 +1,32 @@
+*.iml
+.gradle/
+.idea/
+build/
+build-output/
+local.properties
+.kotlin/
+captures/
+.cxx/
+.externalNativeBuild/
+# Android Studio release/debug output folders next to the module.
+app/release/
+app/debug/
+app/fast/
+*.hprof
+*.log
+*.apk
+*.aab
+*.keystore
+# Release signing secrets: never commit these.
+keystore.properties
+*.jks
+keystore/*.base64
+*.base64
+.env
+
+# IDE and assistant tooling.
+.vscode/
+.claude/
+.cursor/
+.DS_Store
+Thumbs.db
