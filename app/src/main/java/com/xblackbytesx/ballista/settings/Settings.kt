@@ -70,13 +70,20 @@ data class Settings(
                 ),
             )
         }
+        if (s.defaultsVersion < 3) {
+            // 2026-12-09: monochrome icons are the default (decision 36). Only an
+            // untouched Ballista look moves; anything the owner changed stays.
+            if (s.themeId == BuiltInThemes.default.id && s.look == BuiltInThemes.default.look.copy(themedIcons = false)) {
+                s = s.copy(look = s.look.copy(themedIcons = true))
+            }
+        }
         // Not a default change, so on every read: an old true black becomes its four parts.
         s = s.copy(look = s.look.withLegacyBlackSplit())
         return s.copy(defaultsVersion = DEFAULTS_VERSION)
     }
 
     companion object {
-        const val DEFAULTS_VERSION = 2
+        const val DEFAULTS_VERSION = 3
     }
 
     /** The theme the look still matches, if any (a tweak makes it "Custom"). */
@@ -123,7 +130,7 @@ data class Look(
      * Monochrome icons (decision 30): per app the icon pack's icon, else the
      * app's own monochrome layer, else one made from its icon ([monoGenerate]).
      */
-    val themedIcons: Boolean = false,
+    val themedIcons: Boolean = true,
     /** The glyph's color: a contrast-safe shade of the accent, or plain white or black. */
     val monoColor: MonoColor = MonoColor.ACCENT,
     /** Glyphs sit on a plate in the icon shape; off, they stand on the wallpaper alone. */
@@ -219,6 +226,8 @@ data class HomeSettings(
     val agendaHiddenCalendars: Set<Long> = emptySet(),
     /** Vertical position of the home block (clock and apps, or just the apps), 0 = top, 1 = bottom. */
     val favoritesBias: Float = 0.72f,
+    /** Home is full screen: the status bar shows only on a swipe from the top edge (decision 38). */
+    val hideStatusBar: Boolean = true,
     /** A dot on apps with notifications (decision 27). Needs notification access. */
     val notificationDots: Boolean = true,
     /** The latest notification's text under the app's name on home. */

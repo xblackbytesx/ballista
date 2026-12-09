@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -217,6 +219,7 @@ class ScreenshotTest {
             label = node.config[SemanticsProperties.Text].joinToString()
             before = node.boundsInRoot.top
         })
+        // Decision 37: search is hidden while the wave holds a letter (the shot above).
         val rootHeight = rule.onRoot().fetchSemanticsNode().size.height
         // Centered: the focused apps are well below the top of the list.
         assertTrue("top=$before", before > rootHeight * 0.25f)
@@ -225,6 +228,33 @@ class ScreenshotTest {
         val after = rule.onAllNodesWithText(label).fetchSemanticsNodes().first().boundsInRoot.top
         rule.onRoot().captureRoboImage(File(out, "wave-released.png").path)
         assertEquals("$label moved", before, after, 2f)
+    }
+
+    /** Decision 38: Move apps from the home menu, then a drag carries the block up. */
+    @Test
+    fun homeMove() {
+        var before = 0f
+        launcher("home-move", before = {
+            rule.onRoot().performTouchInput { longClick(Offset(centerX, height * 0.08f)) }
+            rule.mainClock.advanceTimeBy(500)
+            rule.onNodeWithText("Move apps").performClick()
+            rule.mainClock.advanceTimeBy(500)
+            before = rule.onAllNodesWithText("Signal").fetchSemanticsNodes().first().boundsInRoot.top
+            rule.onRoot().performTouchInput {
+                down(Offset(centerX, height * 0.7f))
+                moveTo(Offset(centerX, height * 0.6f))
+                moveTo(Offset(centerX, height * 0.45f))
+                up()
+            }
+            rule.mainClock.advanceTimeBy(500)
+        })
+        val after = rule.onAllNodesWithText("Signal").fetchSemanticsNodes().first().boundsInRoot.top
+        assertTrue("before=$before after=$after", after < before - 200f)
+        // A tap finishes; the block stays where it was dropped.
+        rule.onRoot().performTouchInput { click(Offset(centerX, height * 0.5f)) }
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(after, rule.onAllNodesWithText("Signal").fetchSemanticsNodes().first().boundsInRoot.top, 2f)
+        rule.onNodeWithText("Drag up or down. Tap to finish.").assertDoesNotExist()
     }
 
     @Test
@@ -340,14 +370,16 @@ class ScreenshotTest {
         private val palette = listOf(0xFF5C9DFF, 0xFF4CC38A, 0xFFF2A65A, 0xFFE5636B, 0xFFB085F5, 0xFF46C2D6, 0xFFE8C547)
         private val cache = HashMap<String, ImageBitmap>()
 
-        override fun cached(app: AppEntry, spec: IconSpec): ImageBitmap = cache.getOrPut(app.id + spec.sizePx) {
+        override fun cached(app: AppEntry, spec: IconSpec): ImageBitmap = cache.getOrPut("${app.id}|${spec.hashCode()}") {
             val size = spec.sizePx.coerceAtLeast(8)
             val bmp = createBitmap(size, size)
             val c = android.graphics.Canvas(bmp)
             val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            p.color = palette[Math.floorMod(app.label.hashCode(), palette.size)].toInt()
-            c.drawCircle(size / 2f, size / 2f, size / 2f, p)
-            p.color = android.graphics.Color.WHITE
+            // Monochrome (the default look, decision 36): the letter as a glyph in the
+            // theme's colors, on a plate or bare, as the real loader draws it.
+            p.color = if (spec.themed) spec.themedBg else palette[Math.floorMod(app.label.hashCode(), palette.size)].toInt()
+            if (!spec.themed || spec.plate) c.drawCircle(size / 2f, size / 2f, size / 2f, p)
+            p.color = if (spec.themed) spec.themedFg else android.graphics.Color.WHITE
             p.textSize = size * 0.5f
             p.textAlign = android.graphics.Paint.Align.CENTER
             c.drawText(app.label.take(1), size / 2f, size * 0.68f, p)
@@ -366,6 +398,7 @@ class ScreenshotTest {
         override fun uninstall(app: AppEntry) = Unit
         override fun setFavorite(app: AppEntry, favorite: Boolean) = Unit
         override fun setHidden(app: AppEntry, hidden: Boolean) = Unit
+        override fun setHomePosition(bias: Float) = Unit
         override fun rename(app: AppEntry, label: String?) = Unit
         override fun togglePrivateSpace(profile: Profile) = Unit
         override fun privateSpaceSettings() = Unit

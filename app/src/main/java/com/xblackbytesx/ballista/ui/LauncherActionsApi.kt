@@ -44,4 +44,6 @@ interface LauncherCallbacks {
     /** Opens a notification; false when it could not be (it went away, or has nothing to open). */
     fun openNotice(notice: Notice): Boolean
     fun dismissNotice(notice: Notice)
+    /** Saves where the home block sits, 0 = top, 1 = bottom (decision 38). */
+    fun setHomePosition(bias: Float)
 }

@@ -203,8 +203,14 @@ fun HomePage(settings: Settings, catalog: AppCatalog, host: SettingsHost, onBack
             NavRow(stringResource(R.string.page_folders), pluralStringResource(R.plurals.folder_count, n, n), onClick = onFolders)
         }
         item {
-            SliderRow(stringResource(R.string.home_position), h.favoritesBias, 0f..1f, 9, { positionName(it) }) { v ->
+            // Freeform, like dragging it on home (Move apps in the long-press menu).
+            SliderRow(stringResource(R.string.home_position), h.favoritesBias, 0f..1f, 0, { positionName(it) }) { v ->
                 host.update { it.copy(home = it.home.copy(favoritesBias = v)) }
+            }
+        }
+        item {
+            SwitchRow(stringResource(R.string.home_status_bar), h.hideStatusBar, stringResource(R.string.home_status_bar_summary)) { on ->
+                host.update { it.copy(home = it.home.copy(hideStatusBar = on)) }
             }
         }
         item { Section(stringResource(R.string.home_notifications)) }

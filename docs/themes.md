@@ -62,7 +62,7 @@ or send it to someone.
 | `iconSize` | 16 to 64 (dp) |
 | `iconPack` | an icon pack's package name, or `null` |
 | `iconShape` | `SYSTEM`, `CIRCLE`, `SQUIRCLE`, `ROUNDED`, `SQUARE`, `TEARDROP` |
-| `themedIcons` | `true`: monochrome icons for every app |
+| `themedIcons` | `true` (default): monochrome icons for every app; `false`: the apps' own icons |
 | `monoColor` | `ACCENT` (a contrast-checked shade of the accent) or `PLAIN` (the text color) |
 | `monoPlate`, `monoBlackPlate` | glyphs on a plate in the icon shape; the plate in pure black |
 | `monoGenerate` | `true`: make a glyph for apps that ship none |

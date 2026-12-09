@@ -72,13 +72,18 @@ every other app in one slide. Open source, no Google services, no network.
   say about themselves), or make your own.
 - Swipe up for search, down for notifications, double tap for whatever
   you choose.
+- Long press an empty spot and pick Move apps to drag the clock and
+  favorites anywhere up or down; they pull toward the top, middle and
+  bottom. The alphabet stays put.
+- Full screen at home: the status bar is hidden until you swipe down
+  from the top edge (one switch to bring it back).
 
 **Every app, one slide away**
 - Slide along the alphabet at the edge: a wide wave swells out around
   your thumb and sticks to it, so you can drift up, down and inward and
   keep scrolling. While you slide, the list shows just that letter's
   apps, centered in thumb reach (or at the top), with a tick per letter;
-  let go and the full list appears around them, nothing jumps.
+  let go and the full list and search appear around them, nothing jumps.
 - Search as you type: prefix, word start and initials ("om" finds
   Organic Maps), accents ignored. Go opens the top match; the last row
   searches the web with the engine you set (DuckDuckGo by default).
@@ -94,7 +99,7 @@ every other app in one slide. Open source, no Google services, no network.
 **Your look**
 - The accent comes from your wallpaper's own dominant color, tuned to
   stay readable (or the system palette, a color you pick, or none).
-- Monochrome icons for every app: your icon pack's (Arcticons looks
+- Monochrome icons for every app, on by default: your icon pack's (Arcticons looks
   great), the app's own, or one Ballista makes from its icon, in a
   contrast-checked shade of your wallpaper accent, on a plate or bare
   ([how they come out](docs/screenshots/mono-icons.png)).

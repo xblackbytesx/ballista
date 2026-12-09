@@ -190,9 +190,10 @@ fun AppMenu(
 
 /** Long press on an empty part of the home screen. */
 @Composable
-fun HomeMenu(onWallpaper: () -> Unit, onSettings: () -> Unit, onFolders: () -> Unit) {
+fun HomeMenu(onWallpaper: () -> Unit, onSettings: () -> Unit, onFolders: () -> Unit, onMove: () -> Unit) {
     Card {
         MenuItem(stringResource(R.string.menu_wallpaper), onClick = onWallpaper)
+        MenuItem(stringResource(R.string.menu_home_move), onClick = onMove)
         MenuItem(stringResource(R.string.menu_home_folders), onClick = onFolders)
         MenuItem(stringResource(R.string.menu_settings), onClick = onSettings)
     }

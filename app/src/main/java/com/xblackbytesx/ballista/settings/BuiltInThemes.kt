@@ -17,6 +17,8 @@ object BuiltInThemes {
         name = "Monolith",
         builtIn = true,
         look = Look(
+            // Kept as before monochrome became the default (decision 36).
+            themedIcons = false,
             font = FontChoice.CONDENSED,
             clock = ClockStyle.STACKED,
             clockWeight = 200,
@@ -76,6 +78,8 @@ object BuiltInThemes {
         name = "Halo",
         builtIn = true,
         look = Look(
+            // Kept as before monochrome became the default (decision 36).
+            themedIcons = false,
             font = FontChoice.SANS,
             clock = ClockStyle.LARGE,
             clockWeight = 200,

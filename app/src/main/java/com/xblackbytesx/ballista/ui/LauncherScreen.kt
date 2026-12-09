@@ -2,6 +2,7 @@ package com.xblackbytesx.ballista.ui
 
 import com.xblackbytesx.ballista.notifications.AppNotices
 import android.graphics.Rect
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -20,6 +21,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -29,6 +33,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +47,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Text
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.pointerInput
@@ -75,9 +87,11 @@ import com.xblackbytesx.ballista.ui.menu.AnchoredCard
 import com.xblackbytesx.ballista.ui.menu.AppMenu
 import com.xblackbytesx.ballista.ui.menu.HomeMenu
 import com.xblackbytesx.ballista.ui.menu.RenameCard
+import com.xblackbytesx.ballista.R
 import com.xblackbytesx.ballista.ui.theme.LocalStyle
 import com.xblackbytesx.ballista.ui.wave.AlphabetWave
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.abs
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -273,7 +287,20 @@ fun LauncherScreen(
         }
     }
 
-    val bars = WindowInsets.systemBars.asPaddingValues()
+    // The cutout counts too: with the status bar hidden (decision 38) the bars report
+    // nothing at the top, and nothing should sit under the camera.
+    val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val bars = safe.asPaddingValues()
+
+    // Decision 38: Move apps. `moving` is the edit mode; the drag itself is read in the
+    // draw phase (translationY) and becomes the saved position when the finger lifts.
+    var moving by remember { mutableStateOf(false) }
+    val savedBias = settings.home.favoritesBias.coerceIn(0f, 1f)
+    var shownBias by remember(savedBias) { mutableFloatStateOf(savedBias) }
+    val dragPx = remember { mutableFloatStateOf(0f) }
+    val spaceAbove = remember { mutableIntStateOf(0) }
+    val spaceBelow = remember { mutableIntStateOf(0) }
+    BackHandler(enabled = moving) { moving = false }
     val waveSidePad = 56.dp
     val homeDim = look.homeDim
     // The list's own slider, 0 (clear) to 1 (black); true black leaves it alone (decision 32).
@@ -356,7 +383,7 @@ fun LauncherScreen(
                         },
                     )
                 }
-                .windowInsetsPadding(WindowInsets.systemBars)
+                .windowInsetsPadding(safe)
                 .padding(
                     start = if (hand == Hand.LEFT) waveSidePad else 28.dp,
                     end = if (hand == Hand.LEFT) 28.dp else waveSidePad,
@@ -364,38 +391,61 @@ fun LauncherScreen(
         ) {
             // Decision 22: the clock sits right on top of the apps (Niagara style), or at the top.
             val above = look.clockPlacement == ClockPlacement.ABOVE_APPS
-            val bias = settings.home.favoritesBias.coerceIn(0.01f, 0.99f)
+            val bias = shownBias.coerceIn(0.001f, 0.999f)
             Spacer(Modifier.height(if (above) 24.dp else 36.dp))
             val clock: @Composable () -> Unit = {
                 Clock(now, hand, onClockClick = callbacks::openAlarms, onDateClick = callbacks::openCalendar)
                 if (settings.home.agenda) AgendaList(agenda, now, hand, onEvent = callbacks::openEvent)
             }
             if (!above) clock()
-            Spacer(Modifier.weight(bias))
-            if (above) {
-                clock()
-                Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.weight(bias).onSizeChanged { spaceAbove.intValue = it.height })
+            // The block that moves: clock (when right on top) and the apps.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer { translationY = dragPx.floatValue }
+                    .then(
+                        if (!moving) {
+                            Modifier
+                        } else {
+                            Modifier.drawBehind {
+                                val pad = 10.dp.toPx()
+                                drawRoundRect(
+                                    color = style.accent.copy(alpha = 0.7f),
+                                    topLeft = Offset(-pad, -pad),
+                                    size = Size(size.width + 2 * pad, size.height + 2 * pad),
+                                    cornerRadius = CornerRadius(16.dp.toPx()),
+                                    style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10.dp.toPx(), 6.dp.toPx()))),
+                                )
+                            }
+                        },
+                    ),
+            ) {
+                if (above) {
+                    clock()
+                    Spacer(Modifier.height(20.dp))
+                }
+                HomeItemsList(
+                    items = homeItems,
+                    hand = hand,
+                    onLaunch = ::launch,
+                    onMenu = ::menu,
+                    onFolderOpen = ::openFolder,
+                    onFolderMenu = ::folderMenu,
+                    haptic = callbacks::haptic,
+                    notices = notices,
+                    dots = settings.home.notificationDots,
+                    previews = settings.home.notificationPreviews,
+                    onOpenNotice = { n ->
+                        if (callbacks.openNotice(n)) callbacks.haptic(Haptic.LAUNCH) else callbacks.haptic(Haptic.REJECT)
+                    },
+                    onDismissNotice = { n ->
+                        callbacks.haptic(Haptic.TOGGLE_OFF)
+                        callbacks.dismissNotice(n)
+                    },
+                )
             }
-            HomeItemsList(
-                items = homeItems,
-                hand = hand,
-                onLaunch = ::launch,
-                onMenu = ::menu,
-                onFolderOpen = ::openFolder,
-                onFolderMenu = ::folderMenu,
-                haptic = callbacks::haptic,
-                notices = notices,
-                dots = settings.home.notificationDots,
-                previews = settings.home.notificationPreviews,
-                onOpenNotice = { n ->
-                    if (callbacks.openNotice(n)) callbacks.haptic(Haptic.LAUNCH) else callbacks.haptic(Haptic.REJECT)
-                },
-                onDismissNotice = { n ->
-                    callbacks.haptic(Haptic.TOGGLE_OFF)
-                    callbacks.dismissNotice(n)
-                },
-            )
-            Spacer(Modifier.weight(1f - bias))
+            Spacer(Modifier.weight(1f - bias).onSizeChanged { spaceBelow.intValue = it.height })
             Spacer(Modifier.height(24.dp))
         }
 
@@ -456,6 +506,60 @@ fun LauncherScreen(
                 .padding(horizontal = 8.dp),
         )
 
+        if (moving) {
+            // Over everything, the wave included: one drag anywhere moves the block,
+            // a tap finishes. Free, with a pull toward top, middle and bottom.
+            val magnet = with(density) { 20.dp.toPx() }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(savedBias) {
+                        var raw = 0f
+                        var snapped: Float? = null
+                        fun commit() {
+                            val free = (spaceAbove.intValue + spaceBelow.intValue).toFloat()
+                            if (free > 0f && dragPx.floatValue != 0f) {
+                                val b = (shownBias + dragPx.floatValue / free).coerceIn(0f, 1f)
+                                shownBias = b
+                                callbacks.setHomePosition(b)
+                            }
+                            dragPx.floatValue = 0f
+                            raw = 0f
+                            snapped = null
+                        }
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dy ->
+                                change.consume()
+                                val free = (spaceAbove.intValue + spaceBelow.intValue).toFloat()
+                                if (free <= 0f) return@detectVerticalDragGestures
+                                raw += dy
+                                val b = (shownBias + raw / free).coerceIn(0f, 1f)
+                                val snap = HOME_SNAPS.firstOrNull { abs(b - it) * free < magnet }
+                                if (snap != null && snap != snapped) callbacks.haptic(Haptic.THRESHOLD)
+                                snapped = snap
+                                dragPx.floatValue = ((snap ?: b) - shownBias) * free
+                            },
+                            onDragEnd = ::commit,
+                            onDragCancel = ::commit,
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = {
+                            callbacks.haptic(Haptic.TOGGLE_OFF)
+                            moving = false
+                        })
+                    },
+            ) {
+                Text(
+                    stringResource(R.string.home_move_hint),
+                    style = style.small.copy(color = style.text),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = bars.calculateTopPadding() + 12.dp),
+                )
+            }
+        }
+
         when (val o = overlay) {
             is Overlay.App -> AnchoredCard(o.bounds, onDismiss = { overlay = null }) {
                 AppMenu(
@@ -513,6 +617,11 @@ fun LauncherScreen(
                     onFolders = {
                         overlay = null
                         callbacks.editFolders(null)
+                    },
+                    onMove = {
+                        overlay = null
+                        callbacks.haptic(Haptic.TOGGLE_ON)
+                        moving = true
                     },
                 )
             }
@@ -574,3 +683,6 @@ fun LauncherScreen(
 }
 
 private const val OFFSCREEN = 100_000
+
+/** Where Move apps pulls the home block: top, middle, bottom (decision 38). */
+private val HOME_SNAPS = floatArrayOf(0f, 0.5f, 1f).toList()

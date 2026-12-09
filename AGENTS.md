@@ -18,7 +18,8 @@ everyday home screen, wave, folders, notifications and looks.
 Built:
 - Home: clock (nine styles, right on top of the apps or at the top),
   date, agenda from the calendar provider, favorites and folders with
-  covers, notification dots and previews; long press on empty space for Wallpaper, Folders and Settings.
+  covers, notification dots and previews; long press on empty space for
+  Wallpaper, Move apps, Folders and Settings; full screen (status bar hidden).
 - The alphabet wave with haptic ticks, the app list with letter headers,
   search (apps, then web), Private Space (lock, unlock, its apps), work
   profile apps (badged).
@@ -364,6 +365,41 @@ Added 2026-12-09, release preparation:
     clamped; old defaults and `trueBlack` migrate; `seeded` is set so
     first-start favorites are never added on top), then shows what it
     holds and replaces everything only after Replace.
+36. **Monochrome icons are the default** (`Look.themedIcons = true`),
+    so the Ballista theme starts with accent glyphs on plates. Defaults
+    step 3 in `Settings.migrated()` switches it on only where the look
+    is still the untouched Ballista theme (so it keeps matching and does
+    not turn "Custom"); any changed look keeps its icons. Monolith and
+    Halo pin `themedIcons = false`, their look before this change. The
+    screenshot test icons follow the icon spec (plate and glyph in the
+    theme's colors), so README pictures show the real default.
+37. **Search hides while the wave holds a letter.** The search field
+    fades out (120 ms, alpha in the draw phase) while the list is focused
+    on one letter and fades back when the wave lets go; opened by swipe
+    up or a search gesture it is always there. It keeps its slot instead
+    of leaving the layout, so the list's viewport never changes height
+    and decision 33's release keeps the letter exactly in place. The cost:
+    a centered letter sits about half the field's height below the
+    screen's true middle.
+
+Added 2026-12-09, after the first release:
+
+38. **The home block moves freely, and home is full screen.** Long press
+    on empty space > Move apps enters a move mode: an overlay over
+    everything (the wave included) takes one vertical drag anywhere and
+    a tap or Back to finish; the block (the clock when it sits right on
+    top, and the apps) shows a dashed accent outline. The drag is a
+    `translationY` read in the draw phase; on lift it becomes
+    `favoritesBias` (the same value as the Home screen slider, now
+    freeform instead of 9 steps), measured against the two weighted
+    spacers' heights. Within 20 dp of top, middle or bottom it snaps
+    there with a threshold tick. The wave keeps its own position
+    (`wavePosition`). `HomeSettings.hideStatusBar` (default on; a new
+    field, so existing files get it without a migration) hides the
+    status bar with transient-by-swipe behavior, reapplied when the
+    window regains focus; Settings keeps its bar. Insets are the system
+    bars united with the display cutout, so nothing slides under the
+    camera when the bar is gone.
 
 ## Roadmap
 

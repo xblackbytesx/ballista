@@ -31,13 +31,16 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
@@ -56,6 +59,7 @@ import com.xblackbytesx.ballista.ui.theme.LocalStyle
 /**
  * The full list with search on top. Rows carry stable keys and content
  * types so scrolling reuses compositions instead of creating them.
+ * Search hides while the wave focuses a letter (decision 37).
  */
 @Composable
 fun AppList(
@@ -81,7 +85,17 @@ fun AppList(
     val model = model()
     val edgePad = Modifier.padding(start = if (hand == Hand.LEFT) 56.dp else 28.dp, end = if (hand == Hand.LEFT) 28.dp else 56.dp)
     Column(modifier.fillMaxSize()) {
-        SearchField(query, focus, onGo, edgePad.padding(top = contentPadding.calculateTopPadding() + 12.dp))
+        // Faded, not removed: the field keeps its slot so the list does not move
+        // when the wave lets go, and the letter stays where it was (decision 33).
+        val searchAlpha by animateFloatAsState(if (model.focused) 0f else 1f, tween(120), label = "search")
+        SearchField(
+            query,
+            focus,
+            onGo,
+            edgePad
+                .padding(top = contentPadding.calculateTopPadding() + 12.dp)
+                .graphicsLayer { alpha = searchAlpha },
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier

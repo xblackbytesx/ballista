@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xblackbytesx.ballista.apps.AppEntry
 import com.xblackbytesx.ballista.apps.Profile
@@ -68,6 +70,25 @@ class LauncherActivity : ComponentActivity() {
 
     private val blurListener = java.util.function.Consumer<Boolean> { blurEnabled = it }
 
+    private var hideStatusBar = true
+
+    /**
+     * Decision 38: hidden, it comes back for a moment on a swipe from the top
+     * edge. Applied again on focus, since the system can show the bars when
+     * another window (a dialog, the shade) takes focus.
+     */
+    private fun applyStatusBar() {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (hideStatusBar) hide(WindowInsetsCompat.Type.statusBars()) else show(WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyStatusBar()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -102,6 +123,10 @@ class LauncherActivity : ComponentActivity() {
             val notices by app.notices.notices.collectAsStateWithLifecycle()
             val style = rememberLauncherStyle(settings.look, tone, LocalDensity.current.density)
 
+            LaunchedEffect(home.hideStatusBar) {
+                hideStatusBar = home.hideStatusBar
+                applyStatusBar()
+            }
             LaunchedEffect(style.darkText) {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = style.darkText
@@ -270,6 +295,10 @@ class LauncherActivity : ComponentActivity() {
 
         override fun dismissNotice(notice: Notice) {
             app.notices.dismiss(notice)
+        }
+
+        override fun setHomePosition(bias: Float) = edit { s ->
+            s.copy(home = s.home.copy(favoritesBias = bias.coerceIn(0f, 1f)))
         }
 
         private fun edit(transform: (com.xblackbytesx.ballista.settings.Settings) -> com.xblackbytesx.ballista.settings.Settings) {

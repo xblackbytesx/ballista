@@ -286,4 +286,19 @@ class LogicTest {
         assertTrue(SettingsCodec.decode("""{"ballistaTheme": 1, "name": "x", "look": {}}""").isFailure)
         assertTrue(SettingsCodec.decode("not json").isFailure)
     }
+
+    @Test
+    fun monochromeBecomesTheDefaultOnlyForUntouchedLooks() {
+        val ballista = com.xblackbytesx.ballista.settings.BuiltInThemes.default
+        val old = Settings(look = ballista.look.copy(themedIcons = false), themeId = ballista.id, defaultsVersion = 2).migrated()
+        assertTrue(old.look.themedIcons)
+        assertEquals("ballista", old.activeTheme()?.id)
+        // A look the owner changed keeps its icons.
+        val mine = Settings(look = ballista.look.copy(themedIcons = false, labelSize = 24f), themeId = ballista.id, defaultsVersion = 2).migrated()
+        assertTrue(!mine.look.themedIcons)
+        // Other built-in themes kept their icons.
+        val halo = com.xblackbytesx.ballista.settings.BuiltInThemes.all.first { it.id == "halo" }
+        assertTrue(!halo.look.themedIcons)
+        assertEquals("halo", Settings(look = halo.look, themeId = "halo", defaultsVersion = 2).migrated().activeTheme()?.id)
+    }
 }

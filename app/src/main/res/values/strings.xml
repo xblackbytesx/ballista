@@ -30,6 +30,10 @@
     <string name="menu_settings">Ballista settings</string>
     <string name="menu_folders">Folders…</string>
     <string name="menu_home_folders">Folders</string>
+    <string name="menu_home_move">Move apps</string>
+    <string name="home_move_hint">Drag up or down. Tap to finish.</string>
+    <string name="home_status_bar">Hide the status bar</string>
+    <string name="home_status_bar_summary">Full screen at home. Swipe down from the top edge to see it for a moment.</string>
     <string name="rename_title">Name on your home screen</string>
     <string name="rename_save">Save</string>
     <string name="rename_reset">Back to “%1$s”</string>
