@@ -1,5 +1,7 @@
 package com.xblackbytesx.ballista.settings
 
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Dispatchers
 import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
@@ -54,7 +56,8 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         serializer = SettingsSerializer,
         // A file that no longer parses is replaced, never a crash at Home.
         corruptionHandler = ReplaceFileCorruptionHandler { Settings().migrated() },
-        scope = scope,
+        // Its own scope: reads, writes and the fsync after them stay off the main thread.
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
         produceFile = { File(context.filesDir, "settings.json") },
     )
 

@@ -33,7 +33,6 @@ data class Notice(
 @Immutable
 data class AppNotices(val items: List<Notice>) {
     val newest: Notice? get() = items.firstOrNull()
-    val count: Int get() = items.size
 }
 
 /** The key notifications are grouped by: package and profile. */

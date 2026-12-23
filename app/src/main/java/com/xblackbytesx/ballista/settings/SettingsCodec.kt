@@ -1,7 +1,6 @@
 package com.xblackbytesx.ballista.settings
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 
 /**
  * All settings as one file (decision 35), for moving between builds (debug
@@ -41,27 +40,41 @@ object SettingsCodec {
 
     /**
      * The settings in [text], brought to this version's defaults and ranges,
-     * or a message saying why not.
+     * or an [ImportException] saying why not.
      */
     fun decode(text: String): Result<Restore> = try {
         val file = BallistaJson.decodeFromString(SettingsFile.serializer(), text)
         if (file.ballistaSettings > VERSION) {
-            Result.failure(IllegalArgumentException("Made by a newer Ballista (format ${file.ballistaSettings})"))
+            Result.failure(ImportException(ImportProblem.NEWER))
         } else {
-            val s = file.settings.migrated()
-            val clean = s.copy(
-                look = s.look.sanitized(),
-                customThemes = s.customThemes.map { it.copy(look = it.look.sanitized()) },
-                // Already set up: the first-start favorites must not be added on top.
-                seeded = true,
-            )
-            Result.success(Restore(clean, file.app))
+            // Already set up: the first-start favorites must not be added on top.
+            Result.success(Restore(file.settings.migrated().sanitized().copy(seeded = true), file.app))
         }
-    } catch (e: SerializationException) {
-        Result.failure(IllegalArgumentException("Not a Ballista settings file"))
-    } catch (e: IllegalArgumentException) {
-        Result.failure(IllegalArgumentException("Not a Ballista settings file"))
+    } catch (_: IllegalArgumentException) {
+        // SerializationException is one too.
+        Result.failure(ImportException(ImportProblem.UNREADABLE))
     }
 
     fun fileName(date: java.time.LocalDate): String = "ballista-settings-$date.json"
+}
+
+/**
+ * What a file from outside may hold: numbers in range, every id once (lists
+ * use them as keys, and a second one would crash the page), every folder on
+ * the home screen, and a search address that is one.
+ */
+internal fun Settings.sanitized(): Settings {
+    val uniqueFolders = folders.distinctBy { it.id }.map { f ->
+        val apps = f.apps.distinct()
+        f.copy(apps = apps, cover = f.cover?.takeIf { it in apps })
+    }
+    val builtIn = BuiltInThemes.all.map { it.id }.toSet()
+    return copy(
+        look = look.sanitized(),
+        customThemes = customThemes.filterNot { it.id in builtIn }.distinctBy { it.id }
+            .map { it.copy(look = it.look.sanitized(), builtIn = false) },
+        folders = uniqueFolders,
+        favorites = (favorites + uniqueFolders.map { it.homeId }).distinct(),
+        search = if (SearchSettings.isWebUrl(search.webUrl)) search else search.copy(webUrl = SearchSettings.DEFAULT_WEB_URL),
+    )
 }

@@ -131,11 +131,11 @@ class MonoIconsTest {
     @Test
     fun everyKindOfIconGetsAGlyph() {
         for ((name, own, pack) in samples) {
-            assertNotNull(name, MonoIcons.mask(name, own, pack, size, generate = true))
+            assertNotNull(name, MonoIcons.mask(name, { own }, pack, size, generate = true))
         }
         // Without "make one", only the pack icon and the app's own layer count.
-        assertNull(MonoIcons.mask("Signal", samples[0].second, null, size, generate = false))
-        assertNotNull(MonoIcons.mask("Clock", samples[5].second, null, size, generate = false))
+        assertNull(MonoIcons.mask("Signal", { samples[0].second }, null, size, generate = false))
+        assertNotNull(MonoIcons.mask("Clock", { samples[5].second }, null, size, generate = false))
     }
 
     @Test
@@ -200,7 +200,7 @@ class MonoIconsTest {
                 if (look == null) {
                     (pack ?: own).apply { setBounds(0, 0, size, size); draw(ic) }
                 } else {
-                    val mask = MonoIcons.mask(name, own, pack, size, generate = true)!!
+                    val mask = MonoIcons.mask(name, { own }, pack, size, generate = true)!!
                     MonoIcons.draw(ic, mask, size, spec(look, dark))
                 }
                 c.drawBitmap(icon, col * cell + 12f, row * cell + 12f, null)

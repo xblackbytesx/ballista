@@ -39,30 +39,32 @@ object GlyphMask {
     /** Mask from brightness against the icon's own background. */
     fun fromLuminance(px: IntArray, size: Int): ByteArray? {
         val c = (size - 1) / 2f
-        val ring = ArrayList<Float>()
+        val ring = FloatArray(px.size)
+        var ringSize = 0
         for (y in 0 until size) for (x in 0 until size) {
             val r = dist(x, y, c) / size
             val p = px[y * size + x]
-            if (r in INNER..OUTER && (p ushr 24) > 200) ring += luma(p)
+            if (r in INNER..OUTER && (p ushr 24) > 200) ring[ringSize++] = luma(p)
         }
-        if (ring.size < 8) return null
-        ring.sort()
-        val bg = ring[ring.size / 2]
+        if (ringSize < 8) return null
+        ring.sort(0, ringSize)
+        val bg = ring[ringSize / 2]
         // How far each inner pixel is from the background, weighted by its opacity.
         val diff = FloatArray(px.size)
-        val inner = ArrayList<Float>()
+        val inner = FloatArray(px.size)
+        var innerSize = 0
         for (y in 0 until size) for (x in 0 until size) {
             val i = y * size + x
             if (dist(x, y, c) / size > INNER) continue
             val p = px[i]
             val d = abs(luma(p) - bg) * ((p ushr 24) / 255f)
             diff[i] = d
-            inner += d
+            inner[innerSize++] = d
         }
-        if (inner.isEmpty()) return null
-        inner.sort()
+        if (innerSize == 0) return null
+        inner.sort(0, innerSize)
         // Stretch so the strongest few percent are full ink; a flat icon has no glyph.
-        val top = inner[(inner.size * 0.95f).toInt().coerceAtMost(inner.size - 1)]
+        val top = inner[(innerSize * 0.95f).toInt().coerceAtMost(innerSize - 1)]
         if (top < 0.12f) return null
         val mask = ByteArray(px.size)
         for (i in diff.indices) {

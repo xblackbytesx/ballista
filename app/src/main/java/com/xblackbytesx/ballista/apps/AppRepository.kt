@@ -1,5 +1,8 @@
 package com.xblackbytesx.ballista.apps
 
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.ensureActive
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -60,12 +63,15 @@ class AppRepository(
     private val infos = ConcurrentHashMap<String, LauncherActivityInfo>()
 
     /** Bumped per package on every change, so icon caches know to redraw. */
-    private val generations = ConcurrentHashMap<String, Long>()
+    private val generations = MutableStateFlow<Map<String, Long>>(emptyMap())
 
     private fun touched(pkg: String?) {
-        if (pkg != null) generations.merge(pkg, 1L, Long::plus)
+        if (pkg != null) generations.update { it + (pkg to (it[pkg] ?: 0L) + 1L) }
         reload(150)
     }
+
+    /** Goes up whenever [pkg] changes; for an icon pack, which is not an app in the catalog. */
+    fun generation(pkg: String): Flow<Long> = generations.map { it[pkg] ?: 0L }.distinctUntilChanged()
 
     /** The catalog the UI shows. */
     val catalog: StateFlow<AppCatalog> = combine(
@@ -85,7 +91,12 @@ class AppRepository(
         reloadJob = scope.launch(Dispatchers.IO) {
             if (debounceMs > 0) delay(debounceMs)
             try {
-                raw.value = load()
+                val (loaded, fresh) = load()
+                // A newer reload has taken over; its answer must not be overwritten by this one.
+                ensureActive()
+                infos.keys.retainAll(fresh.keys)
+                infos.putAll(fresh)
+                raw.value = loaded
             } catch (e: RuntimeException) {
                 // A profile vanishing mid-query must never take Home down.
                 Log.w(TAG, "reload failed", e)
@@ -93,7 +104,8 @@ class AppRepository(
         }
     }
 
-    private fun load(): Raw {
+    private fun load(): Pair<Raw, Map<String, LauncherActivityInfo>> {
+        val versions = generations.value
         val profiles = launcherApps.profiles.mapNotNull { profileOf(it) }
         val apps = ArrayList<RawApp>(256)
         val fresh = HashMap<String, LauncherActivityInfo>(256)
@@ -101,14 +113,12 @@ class AppRepository(
             if (p.locked && p.kind == ProfileKind.PRIVATE) continue
             for (info in launcherApps.getActivityList(null, p.user)) {
                 val key = AppKey(info.componentName.packageName, info.componentName.className, p.serial)
-                val version = generations[key.pkg] ?: 0L
+                val version = versions[key.pkg] ?: 0L
                 apps += RawApp(key, info.label?.toString().orEmpty().ifBlank { key.pkg }, info, p.kind, version)
                 fresh[key.id] = info
             }
         }
-        infos.keys.retainAll(fresh.keys)
-        infos.putAll(fresh)
-        return Raw(apps, profiles, loaded = true)
+        return Raw(apps, profiles, loaded = true) to fresh
     }
 
     private fun profileOf(user: UserHandle): Profile? {
@@ -118,7 +128,6 @@ class AppRepository(
             null
         }
         val kind = when (info?.userType) {
-            null -> if (user == android.os.Process.myUserHandle()) ProfileKind.MAIN else ProfileKind.OTHER
             UserManager.USER_TYPE_PROFILE_PRIVATE -> ProfileKind.PRIVATE
             UserManager.USER_TYPE_PROFILE_MANAGED -> ProfileKind.WORK
             else -> if (user == android.os.Process.myUserHandle()) ProfileKind.MAIN else ProfileKind.OTHER
@@ -151,14 +160,18 @@ class AppRepository(
             apps = rest.map(::entry).sortedWith(cmp.thenBy { it.profile.ordinal }),
             privateApps = priv.map(::entry).sortedWith(cmp),
             privateSpace = r.profiles.firstOrNull { it.kind == ProfileKind.PRIVATE },
-            workProfile = r.profiles.firstOrNull { it.kind == ProfileKind.WORK },
             loaded = r.loaded,
         )
     }
 
-    /** Lock or unlock Private Space (or pause a work profile). The system asks for credentials. */
+    /**
+     * Lock or unlock Private Space. False only when Ballista may not. The
+     * system's own answer is no failure: it is false when it first asks for
+     * the PIN, which is how unlocking normally goes.
+     */
     fun setLocked(profile: Profile, locked: Boolean): Boolean = try {
         userManager.requestQuietModeEnabled(locked, profile.user)
+        true
     } catch (e: SecurityException) {
         // Only the default launcher may do this; settings point the way.
         Log.w(TAG, "quiet mode refused", e)

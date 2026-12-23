@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ import com.xblackbytesx.ballista.settings.Hand
 import com.xblackbytesx.ballista.settings.HapticEngine
 import com.xblackbytesx.ballista.settings.IconShape
 import com.xblackbytesx.ballista.settings.Look
+import com.xblackbytesx.ballista.settings.SearchSettings
 import com.xblackbytesx.ballista.settings.Settings
 import com.xblackbytesx.ballista.settings.TextTone
 import kotlin.math.roundToInt
@@ -181,7 +183,7 @@ private fun PackRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.material3.RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = onClick)
         Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp))
     }
 }
@@ -281,8 +283,11 @@ fun FavoritesPage(
     iconFor: @Composable (AppEntry) -> ImageBitmap?,
     onBack: () -> Unit,
 ) {
-    val favorites = HomeItems.resolve(settings, catalog)
-    val others = catalog.visible.filterNot { it.id in settings.favorites }
+    val favorites = remember(settings.favorites, settings.folders, catalog) { HomeItems.resolve(settings, catalog) }
+    val others = remember(settings.favorites, catalog) {
+        val onHome = settings.favorites.toSet()
+        catalog.visible.filterNot { it.id in onHome }
+    }
     Page(stringResource(R.string.home_favorites), onBack) {
         item { Note(stringResource(R.string.favorites_intro)) }
         item(key = "reorder") {
@@ -355,8 +360,8 @@ fun SearchGesturesPage(settings: Settings, host: SettingsHost, onBack: () -> Uni
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             )
             OutlinedButton(
-                onClick = { if ("%s" in url) host.update { it.copy(search = it.search.copy(webUrl = url.trim())) } },
-                enabled = "%s" in url && url.trim() != s.webUrl,
+                onClick = { host.update { it.copy(search = it.search.copy(webUrl = url.trim())) } },
+                enabled = SearchSettings.isWebUrl(url.trim()) && url.trim() != s.webUrl,
                 modifier = Modifier.padding(horizontal = 24.dp),
             ) { Text(stringResource(R.string.rename_save)) }
         }
@@ -424,7 +429,7 @@ fun HiddenPage(
         }
         // Keys of apps that are gone (uninstalled, or in a locked Private Space).
         val gone = settings.hidden.count { catalog.find(it) == null }
-        if (gone > 0) item { Note(androidx.compose.ui.res.pluralStringResource(R.plurals.hidden_gone, gone, gone)) }
+        if (gone > 0) item { Note(pluralStringResource(R.plurals.hidden_gone, gone, gone)) }
     }
 }
 
@@ -557,4 +562,4 @@ private val ACCENTS = listOf(
     },
 )
 
-@Composable private fun daysName(n: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.days, n, n)
+@Composable private fun daysName(n: Int) = pluralStringResource(R.plurals.days, n, n)

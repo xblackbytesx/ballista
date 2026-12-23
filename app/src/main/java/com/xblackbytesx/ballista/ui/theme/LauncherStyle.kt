@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xblackbytesx.ballista.icons.IconSpec
+import com.xblackbytesx.ballista.icons.PackStamp
 import com.xblackbytesx.ballista.settings.AccentSource
 import com.xblackbytesx.ballista.settings.FontChoice
 import com.xblackbytesx.ballista.settings.Look
@@ -58,9 +59,9 @@ data class LauncherStyle(
 val LocalStyle = staticCompositionLocalOf<LauncherStyle> { error("no LauncherStyle") }
 
 @Composable
-fun rememberLauncherStyle(look: Look, tone: WallpaperTone, density: Float): LauncherStyle {
+fun rememberLauncherStyle(look: Look, tone: WallpaperTone, density: Float, packStamp: PackStamp = PackStamp.NONE): LauncherStyle {
     val context = LocalContext.current
-    return remember(look, tone, density) { resolveStyle(context, look, tone, density) }
+    return remember(look, tone, density, packStamp) { resolveStyle(context, look, tone, density, packStamp) }
 }
 
 /** What a color on the home screen sits on: the wallpaper's main color, or black/white by text tone. */
@@ -118,7 +119,7 @@ internal fun monoColors(look: Look, accent: Color, text: Color, darkText: Boolea
 private fun systemAccent(context: Context, darkText: Boolean): Color =
     if (darkText) dynamicLightColorScheme(context).primary else dynamicDarkColorScheme(context).primary
 
-fun resolveStyle(context: Context, look: Look, tone: WallpaperTone, density: Float): LauncherStyle {
+fun resolveStyle(context: Context, look: Look, tone: WallpaperTone, density: Float, packStamp: PackStamp = PackStamp.NONE): LauncherStyle {
     val darkText = when (look.text) {
         TextTone.AUTO -> tone.darkText
         TextTone.LIGHT -> false
@@ -181,6 +182,7 @@ fun resolveStyle(context: Context, look: Look, tone: WallpaperTone, density: Flo
             themedBg = monoBg,
             plate = look.monoPlate,
             generate = look.monoGenerate,
+            packStamp = packStamp,
         ),
     )
 }

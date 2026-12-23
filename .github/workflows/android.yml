@@ -38,7 +38,7 @@ jobs:
       CMDLINE_TOOLS_VERSION: "16111833"
       ANDROID_PLATFORM: android-37.2
       BUILD_TOOLS_VERSION: "37.0.0"
-      GRADLE_VERSION: "9.8.0"
+      GRADLE_VERSION: "9.9.4"
       # Hosted runners preset ANDROID_SDK_ROOT to their own SDK; AGP fails
       # when the two disagree, so both point at ours.
       ANDROID_HOME: /opt/android-sdk
@@ -59,7 +59,7 @@ jobs:
       - name: Version
         id: version
         run: |
-          ref="${{ github.ref_name }}"
+          ref="$GITHUB_REF_NAME"
           if [[ "$RELEASE" == "true" && "$ref" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
             name="${ref#v}"
             # Monotonic and independent of run numbers: 1.2.3 -> 1002003.
@@ -159,7 +159,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="${{ github.ref_name }}"
+          tag="$GITHUB_REF_NAME"
           gh release view "$tag" > /dev/null 2>&1 \
             || gh release create "$tag" --verify-tag --title "$tag" --generate-notes
           gh release upload "$tag" dist/*.apk dist/*-mapping.txt --clobber

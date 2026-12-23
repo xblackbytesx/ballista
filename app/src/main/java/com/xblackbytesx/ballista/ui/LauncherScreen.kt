@@ -83,6 +83,7 @@ import com.xblackbytesx.ballista.ui.menu.FolderPanel
 import com.xblackbytesx.ballista.ui.menu.FolderPick
 import com.xblackbytesx.ballista.ui.list.AppList
 import com.xblackbytesx.ballista.ui.list.ListModel
+import com.xblackbytesx.ballista.ui.list.ListRow
 import com.xblackbytesx.ballista.ui.menu.AnchoredCard
 import com.xblackbytesx.ballista.ui.menu.AppMenu
 import com.xblackbytesx.ballista.ui.menu.HomeMenu
@@ -148,11 +149,17 @@ fun LauncherScreen(
     val focusManager = LocalFocusManager.current
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     val settingsNow by rememberUpdatedState(settings)
+    val listProgressNow by rememberUpdatedState(onListProgress)
+    // Decision 38: Move apps, the edit mode for where the home block sits.
+    var moving by remember { mutableStateOf(false) }
 
     val includeHidden = settings.search.includeHidden
-    val model by remember(catalog, includeHidden) {
+    val searchModel = remember(catalog, includeHidden) {
         derivedStateOf { ListModel.build(catalog, query.text.toString(), includeHidden) }
     }
+    val model by searchModel
+    // For the query collector, which outlives any one catalog.
+    val searchModelNow by rememberUpdatedState(searchModel)
     // The wave always shows the full alphabet, also while a search is typed.
     val fullModel = remember(catalog) { ListModel.build(catalog, "", false) }
     val homeItems = remember(settings.favorites, settings.folders, catalog) { HomeItems.resolve(settings, catalog) }
@@ -192,9 +199,12 @@ fun LauncherScreen(
         GestureAction.NOTIFICATIONS, GestureAction.SETTINGS -> callbacks.gesture(action)
     }
 
-    fun launch(app: AppEntry, bounds: Rect?) {
-        if (callbacks.launch(app, bounds)) callbacks.haptic(Haptic.LAUNCH) else callbacks.haptic(Haptic.REJECT)
-    }
+    /** What opening something felt like: a tick when it opened, a refusal when it could not. */
+    fun opened(ok: Boolean) = callbacks.haptic(if (ok) Haptic.LAUNCH else Haptic.REJECT)
+
+    fun launch(app: AppEntry, bounds: Rect?) = opened(callbacks.launch(app, bounds))
+
+    fun webSearch(q: String) = opened(callbacks.webSearch(q))
 
     fun menu(app: AppEntry, bounds: Rect?) {
         callbacks.haptic(Haptic.LONG_PRESS)
@@ -215,18 +225,24 @@ fun LauncherScreen(
     LaunchedEffect(events) {
         events.collect { e ->
             when (e) {
-                LauncherEvent.HOME_PRESSED -> if (overlay != null) overlay = null else if (progress.targetValue > 0f) close()
-                LauncherEvent.LEFT -> close(animated = false)
+                LauncherEvent.HOME_PRESSED -> when {
+                    moving -> moving = false
+                    overlay != null -> overlay = null
+                    progress.targetValue > 0f -> close()
+                }
+                LauncherEvent.LEFT -> {
+                    moving = false
+                    close(animated = false)
+                }
             }
         }
     }
-    LaunchedEffect(Unit) { snapshotFlow { progress.value }.collect(onListProgress) }
+    LaunchedEffect(Unit) { snapshotFlow { progress.value }.collect { listProgressNow(it) } }
     LaunchedEffect(Unit) {
         snapshotFlow { query.text.toString() }.distinctUntilChanged().collect { q ->
             listState.scrollToItem(0)
-            val m = model
-            if (q.isNotBlank() && settingsNow.search.autoLaunch && m.rows.count { it is com.xblackbytesx.ballista.ui.list.ListRow.App } == 1) {
-                m.top?.let { launch(it, null) }
+            if (q.isNotBlank() && settingsNow.search.autoLaunch) {
+                searchModelNow.value.rows.filterIsInstance<ListRow.App>().singleOrNull()?.let { launch(it.app, null) }
             }
         }
     }
@@ -292,11 +308,12 @@ fun LauncherScreen(
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val bars = safe.asPaddingValues()
 
-    // Decision 38: Move apps. `moving` is the edit mode; the drag itself is read in the
-    // draw phase (translationY) and becomes the saved position when the finger lifts.
-    var moving by remember { mutableStateOf(false) }
+    // The Move apps drag is read in the draw phase (translationY) and becomes the saved
+    // position when the finger lifts. The states keep their identity, so a drag begun
+    // while the last one is still being saved carries on.
     val savedBias = settings.home.favoritesBias.coerceIn(0f, 1f)
-    var shownBias by remember(savedBias) { mutableFloatStateOf(savedBias) }
+    var shownBias by remember { mutableFloatStateOf(savedBias) }
+    LaunchedEffect(savedBias) { shownBias = savedBias }
     val dragPx = remember { mutableFloatStateOf(0f) }
     val spaceAbove = remember { mutableIntStateOf(0) }
     val spaceBelow = remember { mutableIntStateOf(0) }
@@ -437,7 +454,7 @@ fun LauncherScreen(
                     dots = settings.home.notificationDots,
                     previews = settings.home.notificationPreviews,
                     onOpenNotice = { n ->
-                        if (callbacks.openNotice(n)) callbacks.haptic(Haptic.LAUNCH) else callbacks.haptic(Haptic.REJECT)
+                        opened(callbacks.openNotice(n))
                     },
                     onDismissNotice = { n ->
                         callbacks.haptic(Haptic.TOGGLE_OFF)
@@ -462,9 +479,9 @@ fun LauncherScreen(
             onMenu = ::menu,
             onPrivateToggle = callbacks::togglePrivateSpace,
             onPrivateSettings = callbacks::privateSpaceSettings,
-            onWebSearch = callbacks::webSearch,
+            onWebSearch = ::webSearch,
             notices = if (settings.home.notificationDots) notices else emptyMap(),
-            onGo = { model.top?.let { launch(it, null) } ?: query.text.toString().takeIf { it.isNotBlank() }?.let(callbacks::webSearch) },
+            onGo = { model.top?.let { launch(it, null) } ?: query.text.toString().takeIf { it.isNotBlank() }?.let(::webSearch) },
             modifier = Modifier
                 .offset { IntOffset(0, if (progress.value <= 0f) OFFSCREEN else 0) }
                 .graphicsLayer {
@@ -513,7 +530,7 @@ fun LauncherScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .pointerInput(savedBias) {
+                    .pointerInput(Unit) {
                         var raw = 0f
                         var snapped: Float? = null
                         fun commit() {
@@ -569,8 +586,7 @@ fun LauncherScreen(
                     loadIcon = { callbacks.shortcutIcon(it, with(density) { 22.dp.roundToPx() }) },
                     onShortcut = {
                         overlay = null
-                        callbacks.haptic(Haptic.LAUNCH)
-                        callbacks.launchShortcut(it, o.bounds)
+                        opened(callbacks.launchShortcut(it, o.bounds))
                     },
                     onFavorite = {
                         overlay = null
@@ -685,4 +701,4 @@ fun LauncherScreen(
 private const val OFFSCREEN = 100_000
 
 /** Where Move apps pulls the home block: top, middle, bottom (decision 38). */
-private val HOME_SNAPS = floatArrayOf(0f, 0.5f, 1f).toList()
+private val HOME_SNAPS = listOf(0f, 0.5f, 1f)

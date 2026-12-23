@@ -77,8 +77,12 @@ data class Settings(
                 s = s.copy(look = s.look.copy(themedIcons = true))
             }
         }
-        // Not a default change, so on every read: an old true black becomes its four parts.
-        s = s.copy(look = s.look.withLegacyBlackSplit())
+        // Not a default change, so on every read: an old true black becomes its four parts,
+        // in saved themes too, or the look would stop matching the theme it came from.
+        s = s.copy(
+            look = s.look.withLegacyBlackSplit(),
+            customThemes = s.customThemes.map { it.copy(look = it.look.withLegacyBlackSplit()) },
+        )
         return s.copy(defaultsVersion = DEFAULTS_VERSION)
     }
 
@@ -263,5 +267,13 @@ data class SearchSettings(
     /** Hidden apps turn up in search results (marked), never in the list. */
     val includeHidden: Boolean = false,
     /** Web search; `%s` is replaced by the query. Opens in the default browser. */
-    val webUrl: String = "https://duckduckgo.com/?q=%s",
-)
+    val webUrl: String = DEFAULT_WEB_URL,
+) {
+    companion object {
+        const val DEFAULT_WEB_URL = "https://duckduckgo.com/?q=%s"
+
+        /** A web address with a place for the query; nothing else is ever opened with what was typed. */
+        fun isWebUrl(url: String): Boolean =
+            "%s" in url && (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true))
+    }
+}

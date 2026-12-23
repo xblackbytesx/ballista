@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xblackbytesx.ballista.apps.AppEntry
 import com.xblackbytesx.ballista.icons.IconSpec
@@ -49,19 +50,28 @@ interface IconSource {
 
 val LocalIcons = staticCompositionLocalOf<IconSource> { error("no IconSource") }
 
-/** An app icon at the style's size; drawn from cache in the first frame when it can be. */
+/** A drawn icon and what it was drawn for. */
+private class ShownIcon(val version: Long, val spec: IconSpec, val bitmap: ImageBitmap)
+
+/**
+ * An app icon at the style's size; drawn from cache in the first frame when
+ * it can be. When the look or the app changes, the old picture stays until
+ * the new one is ready, so icons change without a blink.
+ */
 @Composable
-fun AppIcon(app: AppEntry, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp? = null) {
+fun AppIcon(app: AppEntry, modifier: Modifier = Modifier, size: Dp? = null) {
     val style = LocalStyle.current
     val drawn = size ?: style.iconSize
     val icons = LocalIcons.current
     val spec = style.iconSpec
-    var bitmap by remember(app.id, app.version, spec) { mutableStateOf(icons.cached(app, spec)) }
-    if (bitmap == null) {
-        LaunchedEffect(app.id, app.version, spec) { bitmap = icons.load(app, spec) }
+    var shown by remember(app.id) { mutableStateOf(icons.cached(app, spec)?.let { ShownIcon(app.version, spec, it) }) }
+    if (shown?.version != app.version || shown?.spec != spec) {
+        LaunchedEffect(app.id, app.version, spec) {
+            icons.load(app, spec)?.let { shown = ShownIcon(app.version, spec, it) }
+        }
     }
     Box(modifier.size(drawn)) {
-        bitmap?.let { Image(it, contentDescription = null, modifier = Modifier.size(drawn)) }
+        shown?.let { Image(it.bitmap, contentDescription = null, modifier = Modifier.size(drawn)) }
     }
 }
 

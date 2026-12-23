@@ -8,7 +8,7 @@ and the reason, and keep it true to the code. Never use em dashes.
 
 ## Status
 
-Version 0.2.0 (2026-12-09; 0.1.0 was the first public release, the same day). The owner runs it daily
+Version 0.2.1, prepared 2026-12-23 (0.1.0 and 0.2.0 were released 2026-12-09). The owner runs it daily
 on a phone (Android 16+, GrapheneOS); the logic is unit tested and the
 screens are checked as Robolectric screenshots. Parts that depend on a
 particular phone or setup (Private Space, work profiles, icon packs,
@@ -42,7 +42,7 @@ Built:
   Docker (`docker/`). CI (`.github/workflows/android.yml`) runs the tests
   and builds a debug APK on every push and a signed release APK on a
   `vX.Y.Z` tag, attached to the GitHub release for Obtainium.
-- The Gradle wrapper (`./gradlew`, 9.8.0, distribution pinned by
+- The Gradle wrapper (`./gradlew`, 9.9.4, distribution pinned by
   SHA-256, jar checked in CI by `wrapper-validation`) is for Android
   Studio and builds without Docker. Docker and CI install Gradle
   themselves and call `gradle`; keep the wrapper's version in step with
@@ -50,8 +50,8 @@ Built:
   (`./gradlew wrapper --gradle-version X --gradle-distribution-sha256-sum ...`).
 - Toolchain: AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00 (Compose
   1.13, Material3 1.5), compileSdk 37.2 (Compose 1.13 requires 37.1+),
-  targetSdk 37, minSdk 36, JDK 21, Gradle 9.8.0, Robolectric 4.18.1
-  (tests at SDK 36), Roborazzi 1.81.0.
+  targetSdk 37, minSdk 36, JDK 21, Gradle 9.9.4, Robolectric 4.18.1
+  (tests at SDK 36), Roborazzi 1.82.0.
 - Package map (`com.xblackbytesx.ballista`):
   - `apps/` the catalog (`AppRepository`), keys, search, sections, and
     every outbound action (`AppActions`).
@@ -60,8 +60,9 @@ Built:
   - `calendar/`, `haptics/`, `system/` (wallpaper colors).
   - `ui/` `LauncherScreen` (the one screen), `wave/`, `list/`, `home/`,
     `menu/`, `common/`, `theme/`, `settings/`.
-- Tests: `LogicTest` (pure JVM), `AndroidLogicTest` and `ScreenshotTest`
-  (Robolectric). Screenshots land in `app/build/screenshots` or
+- Tests: `LogicTest` (pure JVM), `AndroidLogicTest`, `MonoIconsTest`,
+  `BehaviorTest` (gestures and late data) and `ScreenshotTest`
+  (Robolectric); shared stand-ins in `Fakes.kt` and `Fixtures.kt`. Screenshots land in `app/build/screenshots` or
   `build-output/screenshots`; review them by eye after UI changes.
 
 ## Decisions
@@ -400,6 +401,39 @@ Added 2026-12-09, after the first release:
     window regains focus; Settings keeps its bar. Insets are the system
     bars united with the display cutout, so nothing slides under the
     camera when the bar is gone.
+
+Added 2026-12-23, full review:
+
+39. **Popouts open in the thumb's reach.** The owner could not reach the
+    panel of a folder high on the home screen one-handed. Every popout
+    (folder panel, app, folder and home menus) still starts beside its
+    row, below it in the top half and above it in the bottom half. If its
+    top is then more than 480 dp above the bottom edge, it slides down by
+    exactly the missing distance, or as far as the screen allows when it
+    is too tall (`CardPlacement`, pure and tested). So one already in
+    reach never moves, and one from a high row or with many items comes
+    down just enough. The reach is a length, not a share of the screen,
+    because thumbs do not grow with phones; `THUMB_REACH` in `Menus.kt`
+    is the one number to tune, and device feel decides it. From 600 dp
+    smallest width (tablets, open foldables) nothing slides. The card
+    glides from its row to its place, so it is clear what opened it, and
+    is opaque, because it often covers rows of text.
+40. **What the review settled.** Rules to keep:
+    - The list groups apps by letter instead of splitting where the
+      letter changes: the collator mixes letters (Æther among the As),
+      and a repeated header key crashed Home.
+    - State that running gestures or collectors write to is remembered
+      without keys. A keyed `remember` hands the UI a new state while the
+      gesture keeps the old one (favorites could be reordered only once
+      per visit; "Open the only match" saw only the first catalog).
+    - DataStore runs on its own IO scope, and the agenda is queried off
+      the main thread, also when the provider reports a change.
+    - Imported settings are made safe (`Settings.sanitized`): ids unique,
+      folders on home, the search address http(s) with `%s`.
+    - Notification and Private Space intents get our right to open a
+      screen only while Ballista is visible.
+    - An icon pack's update and the date are part of `IconSpec`
+      (`PackStamp`), so its icons follow both without a restart.
 
 ## Roadmap
 

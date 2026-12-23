@@ -39,8 +39,8 @@ android {
         targetSdk = 37
         // CI passes both from the tag; the defaults follow the same scheme
         // (major * 1000000 + minor * 1000 + patch) so local builds match the next release.
-        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 2000
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.2.0"
+        versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 2001
+        versionName = (project.findProperty("appVersionName") as String?) ?: "0.2.1"
     }
 
     signingConfigs {
@@ -91,6 +91,8 @@ android {
         // Robolectric renders real Compose UI for the screenshot tests.
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Test classes side by side; each process loads its own Robolectric, so two, not one per core.
+            it.maxParallelForks = 2
             // Roborazzi without its Gradle plugin only writes in record mode.
             it.systemProperty("roborazzi.test.record", "true")
             it.systemProperty(
@@ -138,13 +140,11 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

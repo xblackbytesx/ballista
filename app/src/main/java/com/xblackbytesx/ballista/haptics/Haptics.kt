@@ -57,7 +57,7 @@ class Haptics(context: Context) {
     private val touch: VibrationAttributes = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH)
 
     /** RICH needs every primitive we play; checked once. */
-    val richSupported: Boolean = vibrator.hasVibrator() && vibrator.areAllPrimitivesSupported(
+    private val richSupported: Boolean = vibrator.hasVibrator() && vibrator.areAllPrimitivesSupported(
         Composition.PRIMITIVE_TICK,
         Composition.PRIMITIVE_LOW_TICK,
         Composition.PRIMITIVE_CLICK,
@@ -77,15 +77,13 @@ class Haptics(context: Context) {
             lastLetterAt = now
         }
         if (s.engine == HapticEngine.RICH && richSupported) {
-            rich(event, s.strength.coerceIn(0.1f, 1f))?.let {
-                vibrator.vibrate(it, touch)
-                return
-            }
+            vibrator.vibrate(rich(event, s.strength.coerceIn(0.1f, 1f)), touch)
+        } else {
+            view.performHapticFeedback(system(event))
         }
-        view.performHapticFeedback(system(event))
     }
 
-    private fun rich(event: Haptic, k: Float): VibrationEffect? {
+    private fun rich(event: Haptic, k: Float): VibrationEffect {
         val c = VibrationEffect.startComposition()
         when (event) {
             Haptic.LETTER -> c.addPrimitive(Composition.PRIMITIVE_LOW_TICK, 0.9f * k)

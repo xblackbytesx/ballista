@@ -1,5 +1,6 @@
 package com.xblackbytesx.ballista.icons
 
+import androidx.core.graphics.withClip
 import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.graphics.Bitmap
@@ -21,7 +22,6 @@ import androidx.core.graphics.drawable.toDrawable
 import com.xblackbytesx.ballista.apps.AppEntry
 import com.xblackbytesx.ballista.apps.ProfileKind
 import com.xblackbytesx.ballista.settings.IconShape
-import java.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,7 +38,17 @@ data class IconSpec(
     val themedBg: Int,
     val plate: Boolean = true,
     val generate: Boolean = true,
+    /** Which install of [pack] this is, and today's day of the month for its calendar icons. */
+    val packStamp: PackStamp = PackStamp.NONE,
 )
+
+/** What changes an icon pack's pictures while its name stays the same: an update, and the date. */
+@Immutable
+data class PackStamp(val generation: Long, val day: Int) {
+    companion object {
+        val NONE = PackStamp(0, 0)
+    }
+}
 
 /**
  * Renders app icons once into hardware bitmaps at the exact size they are
@@ -55,54 +65,60 @@ class IconLoader(
     private val pm = context.packageManager
 
     // Hardware bitmaps cost no heap; the bound is the count of what is worth keeping.
-    private val cache = LruCache<String, ImageBitmap>(600)
+    private val cache = LruCache<Key, ImageBitmap>(600)
+
+    private data class Key(val app: String, val version: Long, val spec: IconSpec)
+
+    /** The look the home screen draws; [use] keeps the cache to that. */
+    private var homeSpec: IconSpec? = null
 
     /** At most four icons render at once: enough to fill a screen fast, never a thread storm. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(4)
 
-    fun cached(app: AppEntry, spec: IconSpec): ImageBitmap? = cache.get(key(app, spec))
+    fun cached(app: AppEntry, spec: IconSpec): ImageBitmap? = cache.get(Key(app.id, app.version, spec))
 
     suspend fun load(app: AppEntry, spec: IconSpec): ImageBitmap? {
-        val k = key(app, spec)
+        val k = Key(app.id, app.version, spec)
         cache.get(k)?.let { return it }
         return withContext(dispatcher) {
             cache.get(k) ?: render(app, spec)?.also { cache.put(k, it) }
         }
     }
 
-    fun clear() = cache.evictAll()
-
-    private fun key(app: AppEntry, spec: IconSpec): String {
-        // Calendar icons change with the date, so the day is part of their key.
-        val day = if (spec.pack != null) LocalDate.now().dayOfMonth else 0
-        return "${app.id}|${app.version}|${spec.hashCode()}|$day"
+    /** The home screen now draws [spec]: icons of the look before it are not coming back. */
+    fun use(spec: IconSpec) {
+        if (homeSpec != null && homeSpec != spec) cache.evictAll()
+        homeSpec = spec
     }
 
     private fun render(app: AppEntry, spec: IconSpec): ImageBitmap? = try {
         val size = spec.sizePx.coerceAtLeast(1)
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
-        val pack = spec.pack?.let(packs::load)
+        val pack = spec.pack?.let { packs.load(it, spec.packStamp.generation) }
         val fromPack = pack?.let { p ->
-            p.filter.drawableFor(app.component.packageName, app.component.className, LocalDate.now().dayOfMonth)
+            p.filter.drawableFor(app.component.packageName, app.component.className, spec.packStamp.day)
                 ?.let { p.drawable(it, densityDpi) }
         }
-        val launcherInfo = info(app.id)
-        val own = launcherInfo?.getIcon(densityDpi)
-        val mono = if (spec.themed) MonoIcons.mask(app.originalLabel, own, fromPack, size, spec.generate) else null
+        // Read from the app's package only when the pack does not settle it.
+        val own by lazy(LazyThreadSafetyMode.NONE) { info(app.id)?.getIcon(densityDpi) }
+        val mono = if (spec.themed) MonoIcons.mask(app.originalLabel, { own }, fromPack, size, spec.generate) else null
         when {
             mono != null -> MonoIcons.draw(canvas, mono, size, spec)
             fromPack != null -> drawPlain(canvas, fromPack, size)
-            own == null -> return null
-            pack != null && pack.filter.reshapesOthers -> drawOnPackBack(canvas, own, pack, size, app.id)
-            own is AdaptiveIconDrawable && spec.shape != IconShape.SYSTEM -> drawAdaptive(canvas, own, size, spec.shape)
-            else -> drawPlain(canvas, own, size)
+            else -> drawOwn(canvas, own ?: return null, pack, size, spec, app.id)
         }
         badged(bitmap, app).copy(Bitmap.Config.HARDWARE, false).asImageBitmap()
     } catch (e: Exception) {
         Log.w("Ballista.Icons", "icon for ${app.id} failed", e)
         null
+    }
+
+    private fun drawOwn(canvas: Canvas, own: Drawable, pack: IconPack?, size: Int, spec: IconSpec, id: String) = when {
+        pack != null && pack.filter.reshapesOthers -> drawOnPackBack(canvas, own, pack, size, id)
+        own is AdaptiveIconDrawable && spec.shape != IconShape.SYSTEM -> drawAdaptive(canvas, own, size, spec.shape)
+        else -> drawPlain(canvas, own, size)
     }
 
     private fun drawPlain(canvas: Canvas, d: Drawable, size: Int) {
@@ -117,11 +133,12 @@ class IconLoader(
     private fun drawAdaptive(canvas: Canvas, d: AdaptiveIconDrawable, size: Int, shape: IconShape) {
         val path = shapePath(shape, size.toFloat()) ?: return drawPlain(canvas, d, size)
         val inset = size / 4
-        canvas.save()
-        canvas.clipPath(path)
-        d.background?.apply { setBounds(-inset, -inset, size + inset, size + inset); draw(canvas) }
-        d.foreground?.apply { setBounds(-inset, -inset, size + inset, size + inset); draw(canvas) }
-        canvas.restore()
+        canvas.withClip(path) {
+            for (layer in listOfNotNull(d.background, d.foreground)) {
+                layer.setBounds(-inset, -inset, size + inset, size + inset)
+                layer.draw(this)
+            }
+        }
     }
 
     /** An app the pack does not theme: its icon scaled onto the pack's back, masked, with the upon on top. */

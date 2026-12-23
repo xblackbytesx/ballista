@@ -69,22 +69,19 @@ data class ListModel(
                 val rows = ArrayList<ListRow>(catalog.apps.size + 40)
                 val letters = ArrayList<Char>(30)
                 val letterRows = ArrayList<Int>(30)
-                var last: Char? = null
-                for (app in catalog.visible) {
-                    val s = sectionOf(app.label)
-                    if (s != last) {
-                        letters += s
-                        letterRows += rows.size
-                        rows += ListRow.Header(s)
-                        last = s
-                    }
-                    rows += ListRow.App(app)
+                // Grouped, not split where the letter changes: the collator can mix letters
+                // (Ørsted between Obtainium and Oz), and a header must never appear twice.
+                for ((letter, apps) in catalog.visible.groupBy { sectionOf(it.label) }) {
+                    letters += letter
+                    letterRows += rows.size
+                    rows += ListRow.Header(letter)
+                    apps.forEach { rows += ListRow.App(it) }
                 }
                 if (psShown) {
                     rows += ListRow.PrivateSpace(ps)
                     catalog.privateApps.filterNot { it.hidden }.forEach { rows += ListRow.App(it, inPrivate = true) }
                 }
-                return ListModel(rows, letters, letterRows, catalog.visible.firstOrNull())
+                return ListModel(rows, letters, letterRows, (rows.getOrNull(1) as? ListRow.App)?.app)
             }
             val pool = buildList {
                 addAll(if (includeHidden) catalog.apps else catalog.visible)

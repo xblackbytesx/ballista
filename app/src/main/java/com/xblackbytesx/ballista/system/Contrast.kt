@@ -77,27 +77,6 @@ object Contrast {
      * found is returned; pure white or black always reaches 4.5 against
      * something at least that dark or light.
      */
-    fun atLeast(color: Int, background: Int, target: Float): Int {
-        if (ratio(color, background) >= target) return color
-        val (h, s, l) = WallpaperAccent.hsl(color)
-        val lighterFirst = luminance(background) < 0.18f
-        var best = color
-        var bestRatio = ratio(color, background)
-        for (dir in if (lighterFirst) listOf(1, -1) else listOf(-1, 1)) {
-            var step = 1
-            while (true) {
-                val nl = l + dir * step * 0.01f
-                if (nl < 0f || nl > 1f) break
-                val c = WallpaperAccent.argbFromHsl(h, s, nl)
-                val r = ratio(c, background)
-                if (r >= target) return c
-                if (r > bestRatio) {
-                    best = c
-                    bestRatio = r
-                }
-                step++
-            }
-        }
-        return best
-    }
+    fun atLeast(color: Int, background: Int, target: Float): Int =
+        atLeastAll(color, listOf(background), target, lighterFirst = luminance(background) < 0.18f)
 }

@@ -1,5 +1,6 @@
 package com.xblackbytesx.ballista.icons
 
+import androidx.core.graphics.withClip
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -26,19 +27,21 @@ object MonoIcons {
      *    the adaptive foreground's shape or else from brightness;
      * 4. with [generate]: a monogram, when the icon has no clear glyph.
      * Null (generate off, nothing found) leaves the app's own colored icon.
-     * The result is a mask: only its alpha counts.
+     * The result is a mask: only its alpha counts. [own] is asked for only
+     * when the pack's icon gives no glyph.
      */
-    fun mask(label: String, own: Drawable?, fromPack: Drawable?, size: Int, generate: Boolean): Bitmap? {
+    fun mask(label: String, own: () -> Drawable?, fromPack: Drawable?, size: Int, generate: Boolean): Bitmap? {
         fromPack?.let { d ->
             val px = pixels(d, size, 0)
             (GlyphMask.fromAlpha(px, size) ?: GlyphMask.fromLuminance(px, size))?.let { return maskBitmap(it, size) }
         }
-        (own as? AdaptiveIconDrawable)?.monochrome?.let { return drawn(it, size, size / 4) }
-        if (!generate || own == null) return null
-        (own as? AdaptiveIconDrawable)?.foreground?.let { fg ->
+        val icon = own()
+        (icon as? AdaptiveIconDrawable)?.monochrome?.let { return drawn(it, size, size / 4) }
+        if (!generate || icon == null) return null
+        (icon as? AdaptiveIconDrawable)?.foreground?.let { fg ->
             GlyphMask.fromAlpha(pixels(fg, size, size / 4), size)?.let { return maskBitmap(it, size) }
         }
-        GlyphMask.fromLuminance(pixels(own, size, 0), size)?.let { return maskBitmap(it, size) }
+        GlyphMask.fromLuminance(pixels(icon, size, 0), size)?.let { return maskBitmap(it, size) }
         return monogram(label, size)
     }
 
@@ -86,10 +89,7 @@ object MonoIcons {
             val shape = if (spec.shape == IconShape.SYSTEM) IconShape.CIRCLE else spec.shape
             val path = shapePath(shape, size.toFloat())!!
             canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = spec.themedBg })
-            canvas.save()
-            canvas.clipPath(path)
-            canvas.drawBitmap(mask, 0f, 0f, tint)
-            canvas.restore()
+            canvas.withClip(path) { drawBitmap(mask, 0f, 0f, tint) }
         } else {
             canvas.drawBitmap(mask, 0f, 0f, tint)
         }

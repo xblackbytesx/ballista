@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.xblackbytesx.ballista.R
 import com.xblackbytesx.ballista.haptics.Haptic
 import com.xblackbytesx.ballista.settings.Hand
 import com.xblackbytesx.ballista.ui.theme.LocalStyle
@@ -77,6 +79,7 @@ fun AlphabetWave(
     val hapticNow = rememberUpdatedState(haptic)
     val idleAlpha = style.look.waveIdleAlpha
     val sign = if (hand == Hand.RIGHT) -1f else 1f
+    val description = stringResource(R.string.wave_description, letters.joinToString(" "))
 
     Canvas(
         modifier
@@ -87,7 +90,7 @@ fun AlphabetWave(
             .graphicsLayer()
             // Keeps the back gesture from taking the drag (the system honors up to 200 dp per edge).
             .systemGestureExclusion()
-            .semantics { contentDescription = "Alphabet: " + letters.joinToString(" ") }
+            .semantics { contentDescription = description }
             .pointerInput(letters, sign) {
                 fun track(y: Float) {
                     touchY.floatValue = y
@@ -111,17 +114,22 @@ fun AlphabetWave(
                     onGrabNow.value()
                     scope.launch { presence.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium)) }
                     track(down.position.y)
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        track(change.position.y)
-                        inward.floatValue = (sign * (change.position.x - downX)).coerceAtLeast(0f)
-                        change.consume()
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            track(change.position.y)
+                            inward.floatValue = (sign * (change.position.x - downX)).coerceAtLeast(0f)
+                            change.consume()
+                        }
+                    } finally {
+                        // Also when the gesture is cut off (an install changes the alphabet
+                        // mid-slide): the list must never stay stuck on one letter.
+                        onReleaseNow.value()
+                        scope.launch { presence.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)) }
+                        scope.launch { pullBack.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) }
                     }
-                    onReleaseNow.value()
-                    scope.launch { presence.animateTo(0f, spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)) }
-                    scope.launch { pullBack.animateTo(0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) }
                 }
             },
     ) {

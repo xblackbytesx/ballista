@@ -13,7 +13,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -87,7 +86,7 @@ fun FoldersPage(settings: Settings, catalog: AppCatalog, host: SettingsHost, onB
                                 }
                             },
                             label = { Text(name) },
-                            leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.padding(0.dp), tint = AssistChipDefaults.assistChipColors().leadingIconContentColor) },
+                            leadingIcon = { Icon(Icons.Outlined.Add, null) },
                         )
                     }
                 }
@@ -135,8 +134,11 @@ fun FolderPage(
     }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    val members = folder.apps.mapNotNull(catalog::find)
-    val others = catalog.visible.filterNot { it.id in folder.apps }
+    val members = remember(folder.apps, catalog) { folder.apps.mapNotNull(catalog::find) }
+    val others = remember(folder.apps, catalog) {
+        val inside = folder.apps.toSet()
+        catalog.visible.filterNot { it.id in inside }
+    }
     fun change(t: (Folder) -> Folder) = host.update { HomeItems.updateFolder(it, folderId, t) }
 
     Page(folder.name, onBack) {

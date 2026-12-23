@@ -43,7 +43,10 @@ class IconPack(
 class IconPacks(private val context: Context) {
     private val pm = context.packageManager
 
-    @Volatile private var loaded: IconPack? = null
+    /** The last answer, also when it was "unusable": asked once per icon, it must not be worked out each time. */
+    private data class Loaded(val pkg: String, val generation: Long, val pack: IconPack?)
+
+    private var loaded: Loaded? = null
 
     fun installed(): List<IconPackInfo> {
         val seen = LinkedHashMap<String, IconPackInfo>()
@@ -64,11 +67,20 @@ class IconPacks(private val context: Context) {
         return seen.values.sortedBy { it.label.lowercase() }
     }
 
-    /** The pack in [pkg], parsed once and kept until another is asked for. Blocking. */
+    /**
+     * The pack in [pkg], parsed once per [generation] (install or update)
+     * and kept until another is asked for. Blocking; the icon threads that
+     * ask at the same time wait for one parse.
+     */
+    @Synchronized
+    fun load(pkg: String, generation: Long): IconPack? {
+        loaded?.takeIf { it.pkg == pkg && it.generation == generation }?.let { return it.pack }
+        return parse(pkg).also { loaded = Loaded(pkg, generation, it) }
+    }
+
     @SuppressLint("DiscouragedApi")
-    fun load(pkg: String): IconPack? {
-        loaded?.takeIf { it.pkg == pkg }?.let { return it }
-        return try {
+    private fun parse(pkg: String): IconPack? =
+        try {
             val res = pm.getResourcesForApplication(pkg)
             val xmlId = res.getIdentifier("appfilter", "xml", pkg)
             val filter = if (xmlId != 0) {
@@ -80,13 +92,12 @@ class IconPacks(private val context: Context) {
                     AppFilter.parse(parser)
                 }
             }
-            IconPack(pkg, res, filter).also { loaded = it }
+            IconPack(pkg, res, filter)
         } catch (e: Exception) {
             // Uninstalled, or a pack without an appfilter: apps keep their own icons.
             Log.w("Ballista.Icons", "icon pack $pkg unusable", e)
             null
         }
-    }
 
     private companion object {
         val ACTIONS = listOf(

@@ -18,12 +18,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,11 +49,13 @@ fun ReorderableFavorites(
     iconFor: @Composable (com.xblackbytesx.ballista.apps.AppEntry) -> ImageBitmap?,
     host: SettingsHost,
 ) {
-    var order by remember(favorites) { mutableStateOf(favorites) }
+    // One state for as long as this shows: the running gestures write to it, and a
+    // new one per saved order would leave them writing to the old.
+    var order by remember { mutableStateOf(favorites) }
+    LaunchedEffect(favorites) { order = favorites }
     var dragging by remember { mutableStateOf<String?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     var rowHeight by remember { mutableFloatStateOf(1f) }
-    val orderNow by rememberUpdatedState(order)
 
     Column(Modifier.fillMaxWidth()) {
         for (app in order) key(app.id) {
@@ -80,7 +82,7 @@ fun ReorderableFavorites(
                             onDrag = { change, delta ->
                                 change.consume()
                                 offset += delta.y
-                                val list = orderNow
+                                val list = order
                                 val i = list.indexOfFirst { it.id == app.id }
                                 val target = when {
                                     offset > rowHeight / 2 && i < list.lastIndex -> i + 1
@@ -97,7 +99,7 @@ fun ReorderableFavorites(
                                 dragging = null
                                 offset = 0f
                                 host.haptic(Haptic.DROP)
-                                val ids = orderNow.map { it.id }
+                                val ids = order.map { it.id }
                                 host.update { s ->
                                     // Keep ids of favorites that are not loaded right now (a locked Private Space) at the end.
                                     s.copy(favorites = ids + s.favorites.filterNot { it in ids })

@@ -1,7 +1,6 @@
 package com.xblackbytesx.ballista.settings
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 
 /**
  * A theme as a shareable file (decision 8): `{"ballistaTheme": 1, "name": ..., "look": {...}}`.
@@ -21,19 +20,17 @@ object ThemeCodec {
     fun encode(theme: Theme): String =
         BallistaJson.encodeToString(ThemeFile.serializer(), ThemeFile(VERSION, theme.name, theme.look))
 
-    /** The theme in [text], with a fresh id, or a message saying why not. */
+    /** The theme in [text], with a fresh id, or an [ImportException] saying why not. */
     fun decode(text: String, newId: () -> String): Result<Theme> = try {
         val file = BallistaJson.decodeFromString(ThemeFile.serializer(), text)
         when {
-            file.ballistaTheme > VERSION ->
-                Result.failure(IllegalArgumentException("Made by a newer Ballista (format ${file.ballistaTheme})"))
-            file.name.isBlank() -> Result.failure(IllegalArgumentException("The theme has no name"))
+            file.ballistaTheme > VERSION -> Result.failure(ImportException(ImportProblem.NEWER))
+            file.name.isBlank() -> Result.failure(ImportException(ImportProblem.UNREADABLE))
             else -> Result.success(Theme(id = newId(), name = file.name.trim().take(40), look = file.look.sanitized()))
         }
-    } catch (e: SerializationException) {
-        Result.failure(IllegalArgumentException("Not a Ballista theme"))
-    } catch (e: IllegalArgumentException) {
-        Result.failure(IllegalArgumentException("Not a Ballista theme"))
+    } catch (_: IllegalArgumentException) {
+        // SerializationException is one too.
+        Result.failure(ImportException(ImportProblem.UNREADABLE))
     }
 
     fun fileName(theme: Theme): String =

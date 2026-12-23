@@ -4,7 +4,6 @@ import com.xblackbytesx.ballista.apps.AppKey
 import com.xblackbytesx.ballista.apps.AppSearch
 import com.xblackbytesx.ballista.apps.foldForSearch
 import com.xblackbytesx.ballista.apps.sectionOf
-import com.xblackbytesx.ballista.apps.sectionsOf
 import com.xblackbytesx.ballista.settings.BallistaJson
 import com.xblackbytesx.ballista.settings.BuiltInThemes
 import com.xblackbytesx.ballista.settings.FontChoice
@@ -12,6 +11,11 @@ import com.xblackbytesx.ballista.settings.Look
 import com.xblackbytesx.ballista.settings.Settings
 import com.xblackbytesx.ballista.settings.Theme
 import com.xblackbytesx.ballista.settings.ThemeCodec
+import com.xblackbytesx.ballista.settings.Folder
+import com.xblackbytesx.ballista.settings.ImportProblem
+import com.xblackbytesx.ballista.settings.SearchSettings
+import com.xblackbytesx.ballista.settings.importProblem
+import com.xblackbytesx.ballista.ui.menu.CardPlacement
 import com.xblackbytesx.ballista.ui.wave.WaveMath
 import com.xblackbytesx.ballista.ui.home.TimeWords
 import org.junit.Assert.assertEquals
@@ -37,10 +41,6 @@ class LogicTest {
         assertEquals('#', sectionOf("  "))
         assertEquals('#', sectionOf("@home"))
         assertEquals('Ж', sectionOf("журнал"))
-        assertEquals(
-            listOf('#' to 0, 'A' to 1, 'B' to 3),
-            sectionsOf(listOf("2FAS", "Aegis", "alarm", "Bitwarden")).map { it.letter to it.firstIndex },
-        )
     }
 
     @Test
@@ -62,11 +62,9 @@ class LogicTest {
     }
 
     @Test
-    fun appKeysRoundTrip() {
+    fun appKeysNameTheProfile() {
         val k = AppKey("org.example.app", "org.example.app.Main", 11)
-        assertEquals(k, AppKey.parse(k.id))
-        assertNull(AppKey.parse("nonsense"))
-        assertNull(AppKey.parse("a/b#x"))
+        assertEquals("org.example.app/org.example.app.Main#11", k.id)
     }
 
     @Test
@@ -300,5 +298,81 @@ class LogicTest {
         val halo = com.xblackbytesx.ballista.settings.BuiltInThemes.all.first { it.id == "halo" }
         assertTrue(!halo.look.themedIcons)
         assertEquals("halo", Settings(look = halo.look, themeId = "halo", defaultsVersion = 2).migrated().activeTheme()?.id)
+    }
+
+    // Decision 39, on an 880 dp tall phone at 1 px per dp: usable 12..868, thumb reach 480 (so from 388 down).
+    private fun place(anchor: IntRange, height: Int, reach: Int? = 480) =
+        CardPlacement.vertical(anchor.first, anchor.last, height, top = 12, bottom = 868, gap = 6, reach = reach).y
+
+    @Test
+    fun popoutsComeDownIntoReach() {
+        // Already in reach: right beside its row, below or above it.
+        assertEquals(436, place(400..430, 250))
+        assertEquals(700 - 6 - 250, place(700..750, 250))
+        // From a high row: down to where the thumb is, and no further.
+        assertEquals(388, place(180..230, 250))
+        assertEquals(388, place(280..330, 250))
+        // Many items: opened upward from a low row it would reach too high, so it slides down too.
+        assertEquals(388, place(600..650, 470))
+        // Taller than the reach: as low as the screen allows, never off it.
+        assertEquals(868 - 530, place(180..230, 530))
+        assertEquals(12, place(180..230, 2000))
+        // Tablets keep it beside its row.
+        assertEquals(236, place(180..230, 250, reach = null))
+        // On a short screen everything is in reach.
+        assertEquals(106, CardPlacement.vertical(60, 100, 200, top = 12, bottom = 400, gap = 6, reach = 480).y)
+    }
+
+    @Test
+    fun popoutsStartBesideTheirRow() {
+        val s = CardPlacement.vertical(180, 230, 250, top = 12, bottom = 868, gap = 6, reach = 480)
+        assertEquals(236, s.beside)
+        assertEquals(388, s.y)
+    }
+
+    /** Ids are list keys: a second one crashes the page that shows them, so a file cannot bring one in. */
+    @Test
+    fun importedSettingsAreMadeSafe() {
+        val theme = Theme("t", "Mine", Look(labelSize = 99f), builtIn = true)
+        val bad = Settings(
+            customThemes = listOf(theme, theme, theme.copy(id = "void")),
+            folders = listOf(Folder("f", "One", listOf("a", "a", "b"), cover = "zz"), Folder("f", "Two")),
+            favorites = listOf("a", "a"),
+            search = SearchSettings(webUrl = "tel:%s"),
+        )
+        val s = SettingsCodec.decode(SettingsCodec.encode(bad, "1")).getOrThrow().settings
+        assertEquals(listOf("t"), s.customThemes.map { it.id })
+        assertEquals(40f, s.customThemes.single().look.labelSize)
+        assertTrue("a saved theme can be deleted", !s.customThemes.single().builtIn)
+        assertEquals(listOf(Folder("f", "One", listOf("a", "b"))), s.folders)
+        assertEquals(listOf("a", "folder:f"), s.favorites)
+        assertEquals(SearchSettings.DEFAULT_WEB_URL, s.search.webUrl)
+    }
+
+    @Test
+    fun refusedFilesSayWhy() {
+        val newer = SettingsCodec.encode(Settings(), "9").replace("\"ballistaSettings\": 1", "\"ballistaSettings\": 2")
+        assertEquals(ImportProblem.NEWER, SettingsCodec.decode(newer).importProblem)
+        assertEquals(ImportProblem.UNREADABLE, SettingsCodec.decode("not json").importProblem)
+        assertEquals(ImportProblem.UNREADABLE, ThemeCodec.decode("{}") { "n" }.importProblem)
+        assertNull(SettingsCodec.decode(SettingsCodec.encode(Settings(), "1")).importProblem)
+    }
+
+    @Test
+    fun searchAddressesAreWebAddresses() {
+        assertTrue(SearchSettings.isWebUrl(SearchSettings.DEFAULT_WEB_URL))
+        assertTrue(SearchSettings.isWebUrl("http://searx.lan/?q=%s"))
+        assertTrue(!SearchSettings.isWebUrl("https://example.org/"))
+        assertTrue(!SearchSettings.isWebUrl("duckduckgo.com/?q=%s"))
+        assertTrue(!SearchSettings.isWebUrl("tel:%s"))
+    }
+
+    /** A theme saved with the old single true black still matches the look made from it. */
+    @Test
+    fun oldTrueBlackSplitsInSavedThemesToo() {
+        val look = Look(trueBlack = true)
+        val s = Settings(look = look, themeId = "t", customThemes = listOf(Theme("t", "Night", look))).migrated()
+        assertEquals("t", s.activeTheme()?.id)
+        assertTrue(s.look.blackMenus && !s.look.trueBlack)
     }
 }

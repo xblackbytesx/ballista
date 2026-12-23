@@ -36,7 +36,6 @@ import com.xblackbytesx.ballista.haptics.Haptic
 import com.xblackbytesx.ballista.ui.common.FolderRow
 import androidx.compose.runtime.key
 import com.xblackbytesx.ballista.calendar.AgendaEvent
-import com.xblackbytesx.ballista.settings.ClockStyle
 import com.xblackbytesx.ballista.settings.Hand
 import com.xblackbytesx.ballista.ui.common.AppRow
 import com.xblackbytesx.ballista.ui.theme.LocalStyle
@@ -88,7 +87,7 @@ fun AgendaList(events: List<AgendaEvent>, now: Long, hand: Hand, onEvent: (Agend
                 Spacer(Modifier.width(10.dp))
                 Text(whenText, style = style.small, maxLines = 1)
                 Spacer(Modifier.width(8.dp))
-                Text(e.title, style = style.small.copy(color = style.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(e.title.ifEmpty { stringResource(R.string.agenda_no_title) }, style = style.small.copy(color = style.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

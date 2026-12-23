@@ -1,5 +1,8 @@
 package com.xblackbytesx.ballista.calendar
 
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import android.Manifest
 import android.content.ContentResolver
 import android.content.Context
@@ -23,18 +26,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.launch
 
 @Immutable
 data class AgendaEvent(
     val eventId: Long,
+    /** Empty when the event has none. */
     val title: String,
     val begin: Long,
     val end: Long,
     val allDay: Boolean,
     /** ARGB of the event or its calendar. */
     val color: Int,
-    val calendarId: Long,
 )
 
 @Immutable
@@ -53,28 +55,29 @@ class Agenda(private val context: Context) {
 
     /**
      * Events from now until the end of the [days]-th day, at most [max],
-     * re-emitted whenever the provider changes (an observer, not a poll) and
-     * on [refresh] (the minute ticker, so finished events drop off).
+     * read again whenever the provider changes (an observer, not a poll) and
+     * on every [refresh] (the minute ticker, whose first value starts it, so
+     * finished events drop off). Reads run off the main thread, one at a
+     * time, however fast a sync reports changes.
      */
-    fun events(days: Int, max: Int, hiddenCalendars: Set<Long>, refresh: Flow<Unit>): Flow<List<AgendaEvent>> = callbackFlow {
-        fun push() {
-            trySend(query(days, max, hiddenCalendars))
-        }
-        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) = push()
-        }
-        if (hasPermission()) {
-            resolver.registerContentObserver(CalendarContract.CONTENT_URI, true, observer)
-        }
-        push()
-        val ticks = launch { refresh.collect { push() } }
-        awaitClose {
-            ticks.cancel()
-            resolver.unregisterContentObserver(observer)
-        }
-    }.conflate().flowOn(Dispatchers.IO)
+    fun events(days: Int, max: Int, hiddenCalendars: Set<Long>, refresh: Flow<Unit>): Flow<List<AgendaEvent>> =
+        merge(refresh, providerChanges())
+            .conflate()
+            .map { query(days, max, hiddenCalendars) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
 
-    fun query(days: Int, max: Int, hiddenCalendars: Set<Long>): List<AgendaEvent> {
+    private fun providerChanges(): Flow<Unit> = callbackFlow {
+        val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                trySend(Unit)
+            }
+        }
+        if (hasPermission()) resolver.registerContentObserver(CalendarContract.CONTENT_URI, true, observer)
+        awaitClose { resolver.unregisterContentObserver(observer) }
+    }
+
+    private fun query(days: Int, max: Int, hiddenCalendars: Set<Long>): List<AgendaEvent> {
         if (!hasPermission()) return emptyList()
         val zone = ZoneId.systemDefault()
         val now = System.currentTimeMillis()
@@ -108,16 +111,14 @@ class Agenda(private val context: Context) {
                         e = utcDayToLocal(e, zone)
                     }
                     if (e <= now) continue
-                    val cal = c.getLong(6)
-                    if (cal in hiddenCalendars) continue
+                    if (c.getLong(6) in hiddenCalendars) continue
                     out += AgendaEvent(
                         eventId = c.getLong(0),
-                        title = c.getString(1)?.takeIf { it.isNotBlank() } ?: "(no title)",
+                        title = c.getString(1).orEmpty().trim(),
                         begin = b,
                         end = e,
                         allDay = allDay,
                         color = c.getInt(5),
-                        calendarId = cal,
                     )
                 }
             }

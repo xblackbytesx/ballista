@@ -9,6 +9,7 @@
     <string name="agenda_today">Today</string>
     <string name="agenda_tomorrow">Tomorrow</string>
     <string name="agenda_now">Now</string>
+    <string name="agenda_no_title">(no title)</string>
 
     <!-- List and search -->
     <string name="list_search_hint">Search</string>
@@ -17,6 +18,9 @@
     <string name="list_private_space">Private space</string>
     <string name="list_private_unlock">Unlock Private space</string>
     <string name="list_private_lock">Lock Private space</string>
+
+    <!-- For TalkBack: the letters along the edge. -->
+    <string name="wave_description">Alphabet: %1$s</string>
 
     <!-- Menus -->
     <string name="menu_favorite">Add to home</string>
@@ -64,7 +68,9 @@
     <string name="backup_import_summary">Replace these settings with a file\'s</string>
     <string name="backup_exported">Settings exported</string>
     <string name="backup_export_failed">Could not write the file</string>
-    <string name="backup_import_failed">Could not read the file</string>
+    <string name="backup_import_failed">Not a Ballista settings file</string>
+    <string name="import_unreadable">Could not read the file</string>
+    <string name="import_newer">Made by a newer Ballista. Update this one first.</string>
     <string name="backup_restore_title">Replace all settings?</string>
     <string name="backup_restore_text">From Ballista %1$s: %2$s, %3$s, %4$s, %5$s. Everything set up here now is replaced.</string>
     <string name="backup_restore_confirm">Replace</string>
@@ -78,6 +84,11 @@
     <string name="themes_intro">A theme is a whole look: type, clock, colors, icons and layout. Tap one to use it. Change anything under Look and save the result as your own.</string>
     <string name="themes_modified">Your look has changes no theme has. Save it so you can come back to it.</string>
     <string name="themes_custom">Custom</string>
+    <string-array name="themes_preview_apps">
+        <item>Camera</item>
+        <item>Messages</item>
+        <item>Music</item>
+    </string-array>
     <string name="themes_active">In use</string>
     <string name="themes_save_current">Save current look</string>
     <string name="themes_import">Import</string>
@@ -262,7 +273,7 @@
     <string name="search_hidden">Find hidden apps</string>
     <string name="search_hidden_summary">Hidden apps turn up in search, marked. Never in the list.</string>
     <string name="search_web_url">Web search address</string>
-    <string name="search_web_url_help">%s is replaced by what you typed.</string>
+    <string name="search_web_url_help">A web address (https://…); %s is replaced by what you typed.</string>
 
     <!-- Haptics -->
     <string name="haptics_on">Haptics</string>

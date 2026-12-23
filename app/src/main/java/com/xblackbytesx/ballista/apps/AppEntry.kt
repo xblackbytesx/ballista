@@ -10,17 +10,8 @@ import androidx.compose.runtime.Immutable
  */
 @Immutable
 data class AppKey(val pkg: String, val cls: String, val userSerial: Long) {
-    val id: String get() = "$pkg/$cls#$userSerial"
-
-    companion object {
-        fun parse(id: String): AppKey? {
-            val hash = id.lastIndexOf('#')
-            val slash = id.indexOf('/')
-            if (hash < 0 || slash < 0 || slash > hash) return null
-            val serial = id.substring(hash + 1).toLongOrNull() ?: return null
-            return AppKey(id.substring(0, slash), id.substring(slash + 1, hash), serial)
-        }
-    }
+    /** Built once: every row, lookup and icon request asks for it. */
+    val id: String = "$pkg/$cls#$userSerial"
 }
 
 /** Which kind of profile an app lives in. */
@@ -62,7 +53,6 @@ data class AppCatalog(
     /** Apps inside Private Space (empty while locked). */
     val privateApps: List<AppEntry>,
     val privateSpace: Profile?,
-    val workProfile: Profile?,
     val loaded: Boolean,
 ) {
     private val byId: Map<String, AppEntry> by lazy { (apps + privateApps).associateBy { it.id } }
@@ -73,6 +63,6 @@ data class AppCatalog(
     val visible: List<AppEntry> by lazy { apps.filterNot { it.hidden } }
 
     companion object {
-        val EMPTY = AppCatalog(emptyList(), emptyList(), null, null, loaded = false)
+        val EMPTY = AppCatalog(emptyList(), emptyList(), null, loaded = false)
     }
 }

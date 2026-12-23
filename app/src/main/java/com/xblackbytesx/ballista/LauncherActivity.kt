@@ -1,5 +1,12 @@
 package com.xblackbytesx.ballista
 
+import java.util.function.Consumer
+import java.time.ZoneId
+import java.time.Instant
+import com.xblackbytesx.ballista.settings.Settings
+import com.xblackbytesx.ballista.icons.PackStamp
+import com.xblackbytesx.ballista.apps.HomeItems
+import androidx.compose.runtime.Composable
 import com.xblackbytesx.ballista.notifications.Notice
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,7 +14,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Rect
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -43,10 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,7 +71,7 @@ class LauncherActivity : ComponentActivity() {
         }
     }
 
-    private val blurListener = java.util.function.Consumer<Boolean> { blurEnabled = it }
+    private val blurListener = Consumer<Boolean> { blurEnabled = it }
 
     private var hideStatusBar = true
 
@@ -96,10 +99,6 @@ class LauncherActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         blurMax = (resources.displayMetrics.density * 28).roundToInt()
-        window.attributes = window.attributes.apply {
-            // Lets the list and search draw into the display cutout on landscape-capable phones.
-            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        }
 
         val iconSource = object : IconSource {
             override fun cached(app: AppEntry, spec: IconSpec) = this@LauncherActivity.app.icons.cached(app, spec)
@@ -121,7 +120,7 @@ class LauncherActivity : ComponentActivity() {
             }
             val agenda by agendaFlow.collectAsStateWithLifecycle(emptyList())
             val notices by app.notices.notices.collectAsStateWithLifecycle()
-            val style = rememberLauncherStyle(settings.look, tone, LocalDensity.current.density)
+            val style = rememberLauncherStyle(settings.look, tone, LocalDensity.current.density, packStamp(settings.look.iconPack, now))
 
             LaunchedEffect(home.hideStatusBar) {
                 hideStatusBar = home.hideStatusBar
@@ -133,8 +132,7 @@ class LauncherActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = style.darkText
                 }
             }
-            // A new icon look means every cached bitmap is stale.
-            LaunchedEffect(style.iconSpec) { app.icons.clear() }
+            LaunchedEffect(style.iconSpec) { app.icons.use(style.iconSpec) }
 
             CompositionLocalProvider(LocalStyle provides style, LocalIcons provides iconSource) {
                 LauncherScreen(
@@ -150,6 +148,15 @@ class LauncherActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Redraws a pack's icons when the pack is updated, and its calendar icons at midnight. */
+    @Composable
+    private fun packStamp(pack: String?, now: Long): PackStamp {
+        if (pack == null) return PackStamp.NONE
+        val generation by remember(pack) { app.apps.generation(pack) }.collectAsStateWithLifecycle(0L)
+        val day = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).dayOfMonth
+        return PackStamp(generation, day)
     }
 
     /**
@@ -204,9 +211,8 @@ class LauncherActivity : ComponentActivity() {
             app.actions.shortcutIcon(shortcut, resources.displayMetrics.densityDpi)?.toBitmap(sizePx, sizePx)?.asImageBitmap()
         }
 
-        override fun launchShortcut(shortcut: Shortcut, bounds: Rect?) {
+        override fun launchShortcut(shortcut: Shortcut, bounds: Rect?) =
             app.actions.launchShortcut(shortcut, bounds, window.decorView)
-        }
 
         override fun appInfo(app: AppEntry, bounds: Rect?) {
             this@LauncherActivity.app.actions.openAppInfo(app, bounds)
@@ -242,9 +248,7 @@ class LauncherActivity : ComponentActivity() {
             app.actions.openPrivateSpaceSettings()
         }
 
-        override fun webSearch(query: String) {
-            app.actions.webSearch(app.settings.current.search.webUrl, query)
-        }
+        override fun webSearch(query: String) = app.actions.webSearch(app.settings.current.search.webUrl, query)
 
         override fun openAlarms() {
             app.actions.openAlarms()
@@ -279,7 +283,7 @@ class LauncherActivity : ComponentActivity() {
         }
 
         override fun toggleFolderMember(app: AppEntry, folderId: String) = edit { s ->
-            com.xblackbytesx.ballista.apps.HomeItems.toggleMember(s, folderId, app.id)
+            HomeItems.toggleMember(s, folderId, app.id)
         }
 
         override fun editFolders(folderId: String?) {
@@ -288,7 +292,7 @@ class LauncherActivity : ComponentActivity() {
 
         override fun openNotice(notice: Notice): Boolean {
             val intent = notice.intent ?: return false
-            val ok = app.actions.openNotice(intent, null)
+            val ok = app.actions.openNotice(intent)
             if (ok) app.notices.opened(notice)
             return ok
         }
@@ -301,7 +305,7 @@ class LauncherActivity : ComponentActivity() {
             s.copy(home = s.home.copy(favoritesBias = bias.coerceIn(0f, 1f)))
         }
 
-        private fun edit(transform: (com.xblackbytesx.ballista.settings.Settings) -> com.xblackbytesx.ballista.settings.Settings) {
+        private fun edit(transform: (Settings) -> Settings) {
             app.scope.launch { app.settings.update(transform) }
         }
     }

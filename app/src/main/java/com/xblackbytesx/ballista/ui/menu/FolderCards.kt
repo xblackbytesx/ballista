@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,21 +50,23 @@ private fun panelColors(): Triple<Color, Color, Color> {
     return if (style.look.blackFolders) {
         Triple(Color.Black, Color(0xFFF7F7F5), Color(0xA0F7F7F5))
     } else if (style.darkText) {
-        Triple(Color(0xF4F4F4F2), Color(0xFF15171A), Color(0xA015171A))
+        Triple(Color(0xFFF4F4F2), Color(0xFF15171A), Color(0xA015171A))
     } else {
-        Triple(Color(0xF21B1C20), Color(0xFFF7F7F5), Color(0xA0F7F7F5))
+        Triple(Color(0xFF1B1C20), Color(0xFFF7F7F5), Color(0xA0F7F7F5))
     }
 }
 
 @Composable
-private fun Panel(content: @Composable () -> Unit) {
+private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val (panel, _, _) = panelColors()
     Column(
         Modifier
             .clip(RoundedCornerShape(24.dp))
             .background(panel)
+            .then(modifier)
             .padding(vertical = 8.dp),
-    ) { content() }
+        content = content,
+    )
 }
 
 @Composable
@@ -114,7 +117,8 @@ fun FolderPanel(
     val apps = remember(group) { listOfNotNull(group.cover) + group.apps.filterNot { it.id == group.cover?.id } }
     Panel {
         Header(group.folder.name)
-        Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
+        // Only the apps scroll; the name and Edit stay in view, also on a short screen.
+        Column(Modifier.weight(1f, fill = false).heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
             for (app in apps) {
                 val holder = remember { BoundsHolder() }
                 val quiet = remember { MutableInteractionSource() }
@@ -174,7 +178,7 @@ fun FolderMenu(group: HomeItem.Group, onOpen: () -> Unit, onEdit: () -> Unit) {
 @Composable
 fun FolderPick(app: AppEntry, folders: List<Folder>, onToggle: (Folder) -> Unit, onManage: () -> Unit) {
     val style = LocalStyle.current
-    Panel {
+    Panel(Modifier.verticalScroll(rememberScrollState())) {
         Header(app.label)
         for (f in folders) {
             Item(f.name, trailing = {

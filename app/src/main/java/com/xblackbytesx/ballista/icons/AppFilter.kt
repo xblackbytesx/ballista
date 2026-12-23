@@ -9,7 +9,7 @@ import org.xmlpull.v1.XmlPullParser
  * ```
  * <resources>
  *   <iconback img1="back1" img2="back2"/>   icons for unthemed apps sit on one of these
- *   <iconmask img1="mask"/>                 and are cut by this (black = keep)
+ *   <iconmask img1="mask"/>                 and lose what is opaque in this
  *   <iconupon img1="upon"/>                 and get this drawn on top
  *   <scale factor="0.75"/>                  at this size
  *   <item component="ComponentInfo{pkg/pkg.Cls}" drawable="name"/>

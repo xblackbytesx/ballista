@@ -24,6 +24,15 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndSelectAll
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,10 +47,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
@@ -52,7 +59,7 @@ import com.xblackbytesx.ballista.apps.AppEntry
 import com.xblackbytesx.ballista.apps.Shortcut
 import com.xblackbytesx.ballista.ui.theme.LocalStyle
 
-/** A menu card's colors: a frosted panel that reads on any wallpaper. */
+/** A menu card's colors: an opaque panel, since it often covers rows of text. */
 private data class CardColors(val panel: Color, val text: Color, val dim: Color)
 
 @Composable
@@ -62,21 +69,36 @@ private fun cardColors(): CardColors {
         // Decision 31: pure black, so OLED pixels are off behind every menu.
         CardColors(Color.Black, Color(0xFFF7F7F5), Color(0xA0F7F7F5))
     } else if (style.darkText) {
-        CardColors(Color(0xF2F4F4F2), Color(0xFF15171A), Color(0xA015171A))
+        CardColors(Color(0xFFF4F4F2), Color(0xFF15171A), Color(0xA015171A))
     } else {
-        CardColors(Color(0xF01B1C20), Color(0xFFF7F7F5), Color(0xA0F7F7F5))
+        CardColors(Color(0xFF1B1C20), Color(0xFFF7F7F5), Color(0xA0F7F7F5))
     }
 }
 
 /**
- * Places [content] next to [anchor] (window pixels): below it when the
- * anchor is in the top half, above it otherwise; inside the screen always.
+ * How far up from the bottom edge a thumb comfortably gets, one-handed.
+ * A length and not a share of the screen: thumbs do not grow with phones
+ * (480 dp is about 7.5 cm). Device feel decides it (decision 39).
+ */
+private val THUMB_REACH = 480.dp
+
+/** From this width on (tablets, open foldables) nobody holds it in one hand. */
+private const val TWO_HANDED_WIDTH_DP = 600
+
+/**
+ * Places [content] next to [anchor] (window pixels), pulled down into the
+ * thumb's reach when that would leave it too high ([CardPlacement]), and
+ * always inside the screen, clear of the bars and the cutout. It glides
+ * from the anchor to its place, so it is clear what opened it. Without an
+ * anchor it sits in the middle, above the keyboard.
  */
 @Composable
 fun AnchoredCard(anchor: Rect?, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     val appear = remember { Animatable(0f) }
     LaunchedEffect(Unit) { appear.animateTo(1f, spring(dampingRatio = 0.8f, stiffness = 900f)) }
-    val margin = with(LocalDensity.current) { 12.dp.roundToPx() }
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val insets = if (anchor == null) bars.union(WindowInsets.ime) else bars
+    val oneHanded = LocalConfiguration.current.smallestScreenWidthDp < TWO_HANDED_WIDTH_DP
     Box(
         Modifier
             .fillMaxSize()
@@ -84,30 +106,41 @@ fun AnchoredCard(anchor: Rect?, onDismiss: () -> Unit, content: @Composable () -
             .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
     ) {
         Layout(
-            content = {
-                Box(
-                    Modifier
-                        .graphicsLayer {
-                            val a = appear.value
-                            alpha = a.coerceIn(0f, 1f)
-                            scaleX = 0.92f + 0.08f * a
-                            scaleY = 0.92f + 0.08f * a
-                        }
-                        .widthIn(max = 320.dp),
-                ) { content() }
-            },
+            content = { Box(Modifier.widthIn(max = 320.dp)) { content() } },
             modifier = Modifier.fillMaxSize(),
         ) { measurables, constraints ->
-            val card = measurables.first().measure(Constraints(maxWidth = constraints.maxWidth - 2 * margin, maxHeight = constraints.maxHeight - 2 * margin))
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                val a = anchor ?: Rect(constraints.maxWidth / 2, constraints.maxHeight / 2, constraints.maxWidth / 2, constraints.maxHeight / 2)
-                val below = a.centerY() < constraints.maxHeight / 2
-                val y = if (below) a.bottom + margin / 2 else a.top - card.height - margin / 2
-                val x = a.left.coerceAtLeast(margin)
-                card.place(
-                    x.coerceIn(margin, (constraints.maxWidth - card.width - margin).coerceAtLeast(margin)),
-                    y.coerceIn(margin, (constraints.maxHeight - card.height - margin).coerceAtLeast(margin)),
+            val margin = 12.dp.roundToPx()
+            val left = insets.getLeft(this, layoutDirection) + margin
+            val right = constraints.maxWidth - insets.getRight(this, layoutDirection) - margin
+            val top = insets.getTop(this) + margin
+            val bottom = constraints.maxHeight - insets.getBottom(this) - margin
+            val card = measurables.first().measure(
+                Constraints(maxWidth = (right - left).coerceAtLeast(0), maxHeight = (bottom - top).coerceAtLeast(0)),
+            )
+            val farthest = (right - card.width).coerceAtLeast(left)
+            val x = (anchor?.left ?: ((left + right - card.width) / 2)).coerceIn(left, farthest)
+            val spot = if (anchor == null) {
+                val y = ((top + bottom - card.height) / 2).coerceAtLeast(top)
+                CardPlacement.Spot(y, y)
+            } else {
+                CardPlacement.vertical(
+                    anchorTop = anchor.top,
+                    anchorBottom = anchor.bottom,
+                    cardHeight = card.height,
+                    top = top,
+                    bottom = bottom,
+                    gap = margin / 2,
+                    reach = if (oneHanded) THUMB_REACH.roundToPx() else null,
                 )
+            }
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                card.placeWithLayer(x, spot.y) {
+                    val a = appear.value
+                    alpha = a.coerceIn(0f, 1f)
+                    scaleX = 0.92f + 0.08f * a
+                    scaleY = 0.92f + 0.08f * a
+                    translationY = (spot.beside - spot.y) * (1f - a)
+                }
             }
         }
     }
@@ -122,7 +155,7 @@ private fun MenuItem(text: String, icon: ImageBitmap? = null, iconSpace: Boolean
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Image(icon, null, Modifier.size(22.dp))
@@ -141,6 +174,8 @@ private fun Card(content: @Composable () -> Unit) {
         Modifier
             .clip(RoundedCornerShape(22.dp))
             .background(c.panel)
+            // Landscape and large fonts: every item stays reachable.
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 6.dp),
     ) { content() }
 }

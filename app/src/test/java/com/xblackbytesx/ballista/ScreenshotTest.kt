@@ -1,6 +1,5 @@
 package com.xblackbytesx.ballista
 
-import android.graphics.Rect
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -16,48 +15,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import com.xblackbytesx.ballista.settings.SettingsCodec
-import org.junit.Assert.assertTrue
-import org.junit.Assert.assertEquals
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.core.graphics.createBitmap
+import androidx.compose.ui.test.swipeRight
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.xblackbytesx.ballista.apps.AppCatalog
-import com.xblackbytesx.ballista.apps.AppEntry
-import com.xblackbytesx.ballista.apps.Profile
-import com.xblackbytesx.ballista.apps.Shortcut
 import com.xblackbytesx.ballista.calendar.AgendaEvent
-import com.xblackbytesx.ballista.calendar.CalendarSource
-import com.xblackbytesx.ballista.haptics.Haptic
-import com.xblackbytesx.ballista.icons.IconPackInfo
-import com.xblackbytesx.ballista.icons.IconSpec
+import com.xblackbytesx.ballista.notifications.AppNotices
+import com.xblackbytesx.ballista.notifications.Notice
+import com.xblackbytesx.ballista.notifications.noticeKey
 import com.xblackbytesx.ballista.settings.BuiltInThemes
-import com.xblackbytesx.ballista.settings.GestureAction
+import com.xblackbytesx.ballista.settings.ClockStyle
+import com.xblackbytesx.ballista.settings.Folder
 import com.xblackbytesx.ballista.settings.HomeSettings
+import com.xblackbytesx.ballista.settings.Look
 import com.xblackbytesx.ballista.settings.Settings
+import com.xblackbytesx.ballista.settings.SettingsCodec
 import com.xblackbytesx.ballista.settings.Theme
 import com.xblackbytesx.ballista.system.WallpaperTone
-import com.xblackbytesx.ballista.ui.LauncherCallbacks
 import com.xblackbytesx.ballista.ui.LauncherScreen
-import com.xblackbytesx.ballista.ui.common.IconSource
 import com.xblackbytesx.ballista.ui.common.LocalIcons
-import com.xblackbytesx.ballista.ui.settings.SettingsHost
 import com.xblackbytesx.ballista.ui.settings.SettingsPage
 import com.xblackbytesx.ballista.ui.settings.SettingsScreen
 import com.xblackbytesx.ballista.ui.theme.LocalStyle
@@ -66,14 +55,9 @@ import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.emptyFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
-import com.xblackbytesx.ballista.notifications.AppNotices
-import com.xblackbytesx.ballista.notifications.Notice
-import com.xblackbytesx.ballista.notifications.noticeKey
-import com.xblackbytesx.ballista.settings.ClockStyle
-import com.xblackbytesx.ballista.settings.Folder
-import com.xblackbytesx.ballista.settings.Look
-import androidx.compose.ui.test.swipeRight
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -114,9 +98,9 @@ class ScreenshotTest {
     }
 
     private val agenda = listOf(
-        AgendaEvent(1, "Standup", now + 50 * 60_000, now + 65 * 60_000, false, 0xFF7CB342.toInt(), 1),
-        AgendaEvent(2, "Dentist", now + 6 * 3_600_000, now + 7 * 3_600_000, false, 0xFFE67C73.toInt(), 1),
-        AgendaEvent(3, "Anna's birthday", now + 24 * 3_600_000, now + 48 * 3_600_000, true, 0xFF8E24AA.toInt(), 2),
+        AgendaEvent(1, "Standup", now + 50 * 60_000, now + 65 * 60_000, false, 0xFF7CB342.toInt()),
+        AgendaEvent(2, "Dentist", now + 6 * 3_600_000, now + 7 * 3_600_000, false, 0xFFE67C73.toInt()),
+        AgendaEvent(3, "Anna's birthday", now + 24 * 3_600_000, now + 48 * 3_600_000, true, 0xFF8E24AA.toInt()),
     )
 
     @Composable
@@ -146,7 +130,7 @@ class ScreenshotTest {
             val style = rememberLauncherStyle(settings.look, WALLPAPER_TONE, LocalDensity.current.density)
             CompositionLocalProvider(LocalStyle provides style, LocalIcons provides FakeIcons) {
                 Wallpaper {
-                    LauncherScreen(settings, catalog, now, events, NoCallbacks, emptyFlow(), notices = notices, initiallyOpen = open, initialQuery = query)
+                    LauncherScreen(settings, catalog, now, events, NoCallbacks(), emptyFlow(), notices = notices, initiallyOpen = open, initialQuery = query)
                 }
             }
         }
@@ -162,7 +146,7 @@ class ScreenshotTest {
             val style = rememberLauncherStyle(settings.look, WALLPAPER_TONE, LocalDensity.current.density)
             CompositionLocalProvider(LocalStyle provides style, LocalIcons provides FakeIcons) {
                 Wallpaper {
-                    LauncherScreen(settings, Fixtures.catalog(), now, agenda, NoCallbacks, emptyFlow())
+                    LauncherScreen(settings, Fixtures.catalog(), now, agenda, NoCallbacks(), emptyFlow())
                 }
             }
         }
@@ -299,6 +283,21 @@ class ScreenshotTest {
         rule.mainClock.advanceTimeBy(600)
     })
 
+    /** Decision 39: nine apps from the top row; the panel comes down to the thumb. */
+    @Test
+    fun folderPanelFromTheTop() {
+        val base = folderSettings()
+        val full = base.folders.first { it.id == "t" }.copy(apps = Fixtures.catalog().apps.take(9).map { it.id })
+        val settings = base.copy(
+            folders = listOf(full), favorites = listOf(full.homeId) + base.favorites.filterNot { it.startsWith("folder:") },
+            home = HomeSettings(favoritesBias = 0f),
+        )
+        launcher("folder-panel-top", settings = settings, before = {
+            rule.onNodeWithText("Tools").performClick()
+            rule.mainClock.advanceTimeBy(600)
+        })
+    }
+
     @Test
     fun clockStyles() {
         var look by mutableStateOf(BuiltInThemes.default.look)
@@ -306,7 +305,7 @@ class ScreenshotTest {
             val style = rememberLauncherStyle(look, WALLPAPER_TONE, LocalDensity.current.density)
             CompositionLocalProvider(LocalStyle provides style, LocalIcons provides FakeIcons) {
                 Wallpaper {
-                    LauncherScreen(folderSettings(look), Fixtures.catalog(), now, emptyList(), NoCallbacks, emptyFlow())
+                    LauncherScreen(folderSettings(look), Fixtures.catalog(), now, emptyList(), NoCallbacks(), emptyFlow())
                 }
             }
         }
@@ -331,19 +330,15 @@ class ScreenshotTest {
     @Test
     fun settingsRestoreDialog() {
         val file = SettingsCodec.encode(settingsFor().copy(hidden = setOf("a/b#0", "c/d#0")), "0.1.0")
-        FakeHost.restore = SettingsCodec.decode(file).getOrThrow()
-        try {
-            rule.setContent {
-                MaterialTheme(colorScheme = darkColorScheme()) {
-                    SettingsScreen(settingsFor(), Fixtures.catalog(), FakeHost, iconFor = { FakeIcons.cached(it, SPEC) }, start = SettingsPage.BACKUP, tone = WALLPAPER_TONE)
-                }
+        val host = FakeHost().apply { restore = SettingsCodec.decode(file).getOrThrow() }
+        rule.setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                SettingsScreen(settingsFor(), Fixtures.catalog(), host, iconFor = { FakeIcons.cached(it, TEST_SPEC) }, start = SettingsPage.BACKUP, tone = WALLPAPER_TONE)
             }
-            rule.waitForIdle()
-            rule.onNodeWithText("Replace all settings?").assertExists()
-            rule.onRoot().captureRoboImage(File(out, "settings-restore.png").path)
-        } finally {
-            FakeHost.restore = null
         }
+        rule.waitForIdle()
+        rule.onNodeWithText("Replace all settings?").assertExists()
+        rule.onRoot().captureRoboImage(File(out, "settings-restore.png").path)
     }
 
     @Test
@@ -354,7 +349,7 @@ class ScreenshotTest {
                 key(page) {
                     // Themes sits on the wallpaper; the test wallpaper stands in for the phone's.
                     Wallpaper {
-                        SettingsScreen(settingsFor(), Fixtures.catalog(), FakeHost, iconFor = { FakeIcons.cached(it, SPEC) }, start = page, tone = WALLPAPER_TONE)
+                        SettingsScreen(settingsFor(), Fixtures.catalog(), FakeHost(), iconFor = { FakeIcons.cached(it, TEST_SPEC) }, start = page, tone = WALLPAPER_TONE)
                     }
                 }
             }
@@ -364,84 +359,5 @@ class ScreenshotTest {
             rule.waitForIdle()
             rule.onRoot().captureRoboImage(File(out, "settings-${p.name.lowercase()}.png").path)
         }
-    }
-
-    private object FakeIcons : IconSource {
-        private val palette = listOf(0xFF5C9DFF, 0xFF4CC38A, 0xFFF2A65A, 0xFFE5636B, 0xFFB085F5, 0xFF46C2D6, 0xFFE8C547)
-        private val cache = HashMap<String, ImageBitmap>()
-
-        override fun cached(app: AppEntry, spec: IconSpec): ImageBitmap = cache.getOrPut("${app.id}|${spec.hashCode()}") {
-            val size = spec.sizePx.coerceAtLeast(8)
-            val bmp = createBitmap(size, size)
-            val c = android.graphics.Canvas(bmp)
-            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-            // Monochrome (the default look, decision 36): the letter as a glyph in the
-            // theme's colors, on a plate or bare, as the real loader draws it.
-            p.color = if (spec.themed) spec.themedBg else palette[Math.floorMod(app.label.hashCode(), palette.size)].toInt()
-            if (!spec.themed || spec.plate) c.drawCircle(size / 2f, size / 2f, size / 2f, p)
-            p.color = if (spec.themed) spec.themedFg else android.graphics.Color.WHITE
-            p.textSize = size * 0.5f
-            p.textAlign = android.graphics.Paint.Align.CENTER
-            c.drawText(app.label.take(1), size / 2f, size * 0.68f, p)
-            bmp.asImageBitmap().also { check(it.asAndroidBitmap().width == size) }
-        }
-
-        override suspend fun load(app: AppEntry, spec: IconSpec) = cached(app, spec)
-    }
-
-    private object NoCallbacks : LauncherCallbacks {
-        override fun launch(app: AppEntry, bounds: Rect?) = true
-        override suspend fun shortcuts(app: AppEntry) = emptyList<Shortcut>()
-        override suspend fun shortcutIcon(shortcut: Shortcut, sizePx: Int): ImageBitmap? = null
-        override fun launchShortcut(shortcut: Shortcut, bounds: Rect?) = Unit
-        override fun appInfo(app: AppEntry, bounds: Rect?) = Unit
-        override fun uninstall(app: AppEntry) = Unit
-        override fun setFavorite(app: AppEntry, favorite: Boolean) = Unit
-        override fun setHidden(app: AppEntry, hidden: Boolean) = Unit
-        override fun setHomePosition(bias: Float) = Unit
-        override fun rename(app: AppEntry, label: String?) = Unit
-        override fun togglePrivateSpace(profile: Profile) = Unit
-        override fun privateSpaceSettings() = Unit
-        override fun webSearch(query: String) = Unit
-        override fun openAlarms() = Unit
-        override fun openCalendar() = Unit
-        override fun openEvent(event: AgendaEvent) = Unit
-        override fun gesture(action: GestureAction) = Unit
-        override fun wallpaper() = Unit
-        override fun settings() = Unit
-        override fun haptic(event: Haptic) = Unit
-        override fun toggleFolderMember(app: AppEntry, folderId: String) = Unit
-        override fun editFolders(folderId: String?) = Unit
-        override fun openNotice(notice: com.xblackbytesx.ballista.notifications.Notice) = true
-        override fun dismissNotice(notice: com.xblackbytesx.ballista.notifications.Notice) = Unit
-    }
-
-    private object FakeHost : SettingsHost {
-        override fun update(transform: (Settings) -> Settings) = Unit
-        override fun haptic(event: Haptic) = Unit
-        override fun isDefaultHome() = false
-        override fun requestDefaultHome() = Unit
-        override suspend fun iconPacks() = listOf(IconPackInfo("org.example.pack", "Arcticons"))
-        override suspend fun calendars() = emptyList<CalendarSource>()
-        override fun hasCalendarPermission() = false
-        override fun requestCalendarPermission(onResult: (Boolean) -> Unit) = Unit
-        override fun exportTheme(theme: Theme) = Unit
-        override fun importTheme() = Unit
-        override fun exportSettings() = Unit
-        override fun importSettings() = Unit
-        override var restore: SettingsCodec.Restore? = null
-        override fun confirmRestore() = Unit
-        override fun cancelRestore() = Unit
-        override fun openUrl(url: String) = Unit
-        override suspend fun suggestFolder(kind: com.xblackbytesx.ballista.apps.Suggestion, name: String) =
-            com.xblackbytesx.ballista.settings.Folder("s", name)
-        override fun hasNotificationAccess() = false
-        override fun requestNotificationAccess() = Unit
-        override fun showWallpaper(show: Boolean) = Unit
-        override val versionName = "0.1.0"
-    }
-
-    private companion object {
-        val SPEC = IconSpec(96, null, com.xblackbytesx.ballista.settings.IconShape.SYSTEM, false, 0, 0)
     }
 }

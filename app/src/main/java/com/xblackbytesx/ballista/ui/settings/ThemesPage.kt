@@ -1,5 +1,6 @@
 package com.xblackbytesx.ballista.ui.settings
 
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.runtime.CompositionLocalProvider
 import com.xblackbytesx.ballista.settings.Hand
 import com.xblackbytesx.ballista.ui.home.Clock
@@ -136,7 +137,7 @@ private fun ThemeCard(theme: Theme, tone: WallpaperTone, selected: Boolean, onAp
                 Clock(PREVIEW_TIME, Hand.RIGHT, onClockClick = onApply, onDateClick = onApply)
             }
             Spacer(Modifier.height(12.dp))
-            for (label in listOf("Camera", "Messages", "Music")) {
+            for (label in stringArrayResource(R.array.themes_preview_apps)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                     if (theme.look.showIcons) {
                         Box(Modifier.size(18.dp).clip(CircleShape).background(style.accent))

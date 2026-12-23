@@ -93,6 +93,8 @@ every other app in one slide. Open source, no Google services, no network.
   build or phone (Settings > Backup).
 - Hide apps you don't want to see. They stay installed and are a tap
   away under Settings > Hidden apps, or in search if you allow it.
+- Folders and menus open within reach of your thumb, also from the top
+  rows.
 - Long press for app shortcuts, Add to home, Rename, Folders, Hide, App
   info and Uninstall.
 
@@ -177,7 +179,7 @@ Actions): `RELEASE_KEYSTORE_BASE64` (the printed `.base64` file),
 release with the APK and its R8 mapping file.
 
 Or with your own JDK 21 and Android SDK (API 37.2), or Android Studio:
-`./gradlew :app:assembleDebug`. The wrapper downloads Gradle 9.8.0 and
+`./gradlew :app:assembleDebug`. The wrapper downloads Gradle 9.9.4 and
 checks it against its published SHA-256.
 
 ## Documentation

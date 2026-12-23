@@ -1,6 +1,7 @@
 package com.xblackbytesx.ballista.apps
 
 import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.app.role.RoleManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -17,6 +18,7 @@ import android.provider.Settings as AndroidSettings
 import android.util.Log
 import android.view.View
 import androidx.compose.runtime.Immutable
+import com.xblackbytesx.ballista.SettingsActivity
 
 /** An app shortcut (long-press menu), as Ballista shows it. */
 @Immutable
@@ -93,19 +95,17 @@ class AppActions(private val context: Context) {
     }
 
     /** Sends a notification's content intent, as a tap in the shade does (decision 27). */
-    fun openNotice(intent: android.app.PendingIntent, bounds: android.graphics.Rect?) = guard {
-        val opts = (if (bounds != null) ActivityOptions.makeClipRevealAnimation(null, bounds.left, bounds.top, bounds.width(), bounds.height()) else ActivityOptions.makeBasic())
-            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
-        intent.send(context, 0, null, null, null, null, opts.toBundle())
+    fun openNotice(intent: PendingIntent) = guard {
+        intent.send(context, 0, null, null, null, null, startWhileVisible())
     }
 
     fun openAlarms() = guard {
         context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    /** The calendar app at today, or at [millis]. */
-    fun openCalendar(millis: Long = System.currentTimeMillis()) = guard {
-        val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(millis.toString()).build()
+    /** The calendar app at today. */
+    fun openCalendar() = guard {
+        val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(System.currentTimeMillis().toString()).build()
         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
@@ -127,7 +127,7 @@ class AppActions(private val context: Context) {
 
     fun openSettings() = guard {
         context.startActivity(
-            Intent(context, com.xblackbytesx.ballista.SettingsActivity::class.java)
+            Intent(context, SettingsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
@@ -135,18 +135,16 @@ class AppActions(private val context: Context) {
     /** Settings at the folders page, or at one folder's page. */
     fun openFolderSettings(folderId: String?) = guard {
         context.startActivity(
-            Intent(context, com.xblackbytesx.ballista.SettingsActivity::class.java)
-                .putExtra(com.xblackbytesx.ballista.SettingsActivity.EXTRA_FOLDERS, true)
-                .putExtra(com.xblackbytesx.ballista.SettingsActivity.EXTRA_FOLDER_ID, folderId)
+            Intent(context, SettingsActivity::class.java)
+                .putExtra(SettingsActivity.EXTRA_FOLDERS, true)
+                .putExtra(SettingsActivity.EXTRA_FOLDER_ID, folderId)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
         )
     }
 
     fun openPrivateSpaceSettings() = guard {
         val sender = launcherApps.privateSpaceSettingsIntent ?: return@guard
-        val opts = ActivityOptions.makeBasic()
-            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
-        context.startIntentSender(sender, null, 0, 0, 0, opts.toBundle())
+        context.startIntentSender(sender, null, 0, 0, 0, startWhileVisible())
     }
 
     /** The system's Home app chooser, for "Set as default". */
@@ -180,6 +178,15 @@ class AppActions(private val context: Context) {
         Log.w(TAG, "expandNotificationsPanel failed", e)
         false
     }
+
+    /**
+     * Lends another app's intent our right to open a screen, only while
+     * Ballista itself is on screen (which it is when tapped), never from
+     * the background.
+     */
+    private fun startWhileVisible(): Bundle = ActivityOptions.makeBasic()
+        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE)
+        .toBundle()
 
     private fun options(bounds: Rect?, view: View?): Bundle? {
         if (bounds == null || view == null) return null

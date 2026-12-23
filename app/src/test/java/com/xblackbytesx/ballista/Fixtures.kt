@@ -52,7 +52,6 @@ object Fixtures {
             apps = apps,
             privateApps = privateApps,
             privateSpace = Profile(Process.myUserHandle(), 11, ProfileKind.PRIVATE, privateLocked, privateHiddenWhenLocked),
-            workProfile = null,
             loaded = true,
         )
     }

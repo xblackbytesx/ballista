@@ -20,7 +20,7 @@ interface LauncherCallbacks {
     fun launch(app: AppEntry, bounds: Rect?): Boolean
     suspend fun shortcuts(app: AppEntry): List<Shortcut>
     suspend fun shortcutIcon(shortcut: Shortcut, sizePx: Int): ImageBitmap?
-    fun launchShortcut(shortcut: Shortcut, bounds: Rect?)
+    fun launchShortcut(shortcut: Shortcut, bounds: Rect?): Boolean
     fun appInfo(app: AppEntry, bounds: Rect?)
     fun uninstall(app: AppEntry)
     fun setFavorite(app: AppEntry, favorite: Boolean)
@@ -28,7 +28,8 @@ interface LauncherCallbacks {
     fun rename(app: AppEntry, label: String?)
     fun togglePrivateSpace(profile: Profile)
     fun privateSpaceSettings()
-    fun webSearch(query: String)
+    /** False when nothing on the phone opens the search address. */
+    fun webSearch(query: String): Boolean
     fun openAlarms()
     fun openCalendar()
     fun openEvent(event: AgendaEvent)
